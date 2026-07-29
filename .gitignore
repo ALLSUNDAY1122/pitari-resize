@@ -1,0 +1,21 @@
+# Local handoff archives
+*.zip
+
+# Local test servers and temporary output
+*.log
+.expo/
+node_modules/
+dist/
+coverage/
+
+# Native and signing output
+ios/
+android/
+*.mobileprovision
+*.p12
+*.cer
+
+# Environment files
+.env
+.env.*
+!.env.example
