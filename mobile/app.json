@@ -8,8 +8,8 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "jp.allsunday.pitariresize",
-      "buildNumber": "1",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "選んだ写真を端末内でリサイズするために使用します。",
         "NSPhotoLibraryAddUsageDescription": "リサイズした画像を写真ライブラリへ保存するために使用します。"
       }

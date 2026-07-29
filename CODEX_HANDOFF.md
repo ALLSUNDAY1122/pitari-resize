@@ -13,7 +13,7 @@
 
 ## 次の作業
 
-1. GitHub Actions CIを合格させる。
+1. Apple ID／2要素認証を使い、EASの新Bundle ID署名資格情報を作成する。
 2. EAS iOSクラウドビルドを作成する。
 3. iPhone Safariでv0.10の単体・複数・HEIC・共有・ZIPを確認する。
 4. ネイティブ版をTestFlightへ送信する。

@@ -42,7 +42,7 @@ Expo SDK 57 / React Native / TypeScript / EAS Buildを採用する。
 
 ## 次工程
 
-1. GitHub Actions CIを合格させる。
+1. Apple ID／2要素認証を使って新Bundle IDのEAS署名資格情報を作成する。
 2. EAS iOSクラウドビルドを作成する。
 3. iPhone 16へ導入し、写真選択・HEIC・保存・共有・ZIPを実機確認する。
 4. アプリアイコン、Privacy Manifest、ストア情報を固定する。
@@ -53,3 +53,4 @@ Expo SDK 57 / React Native / TypeScript / EAS Buildを採用する。
 - 容量指定の実ファイル収束はiPhone実機未確認
 - WebP出力、写真保存、クリップボード、複数ZIP共有はiPhone実機未確認
 - アプリアイコンと起動画面は未作成
+- EAS iOS署名資格情報は未作成。対話モードでApple ID／2要素認証が必要

@@ -41,9 +41,11 @@ PCブラウザ上のP0・P1は検出なし。v0.10はiPhone Safari実機確認�
 | 寸法・入力検証テスト | 5件合格 |
 | Expo Doctor | 20 / 20合格 |
 | iOS JavaScript bundle | 合格、635 modules |
+| GitHub Actions | push / PRの2系統とも合格 |
+| EASプロジェクト接続 | 合格 |
 
 未確認:
 
-- EAS iOSビルド
+- EAS iOSビルド（新Bundle IDの署名資格情報作成待ち）
 - iPhone 16実機
 - HEIC、WebP、写真保存、共有、ZIP、コピー
