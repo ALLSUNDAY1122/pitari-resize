@@ -43,9 +43,12 @@ PCブラウザ上のP0・P1は検出なし。v0.10はiPhone Safari実機確認�
 | iOS JavaScript bundle | 合格、635 modules |
 | GitHub Actions | push / PRの2系統とも合格 |
 | EASプロジェクト接続 | 合格 |
+| EAS iOS production build | 合格、Version 0.1.0 / Build 2 |
 
 未確認:
 
-- EAS iOSビルド（新Bundle IDの署名資格情報作成待ち）
+- App Store Connect送信（`ascAppId`の選択・保存待ち）
 - iPhone 16実機
 - HEIC、WebP、写真保存、共有、ZIP、コピー
+
+EAS Build ID: `e5c2f593-2c1f-4e77-8095-671e1e90f691`

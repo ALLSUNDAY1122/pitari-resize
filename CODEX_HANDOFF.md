@@ -13,11 +13,11 @@
 
 ## 次の作業
 
-1. Apple ID／2要素認証を使い、EASの新Bundle ID署名資格情報を作成する。
-2. EAS iOSクラウドビルドを作成する。
-3. iPhone Safariでv0.10の単体・複数・HEIC・共有・ZIPを確認する。
-4. ネイティブ版をTestFlightへ送信する。
-5. iPhone 16で実機確認する。
+1. 対話モードでApp Store Connectアプリを選び、`ascAppId`を保存する。
+2. EAS Build 2をApp Store Connect／TestFlightへ送信する。
+3. Appleのビルド処理完了を確認する。
+4. iPhone 16へTestFlight版を導入して実機確認する。
+5. 必要に応じてSafari版v0.10との回帰差分を確認する。
 
 ## 制約
 

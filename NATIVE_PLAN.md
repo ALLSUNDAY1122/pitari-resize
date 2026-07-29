@@ -42,8 +42,8 @@ Expo SDK 57 / React Native / TypeScript / EAS Buildを採用する。
 
 ## 次工程
 
-1. Apple ID／2要素認証を使って新Bundle IDのEAS署名資格情報を作成する。
-2. EAS iOSクラウドビルドを作成する。
+1. 対話モードでApp Store Connectアプリを選び、`ascAppId`を保存する。
+2. Build 2をApp Store Connect／TestFlightへ送信する。
 3. iPhone 16へ導入し、写真選択・HEIC・保存・共有・ZIPを実機確認する。
 4. アプリアイコン、Privacy Manifest、ストア情報を固定する。
 
@@ -53,4 +53,5 @@ Expo SDK 57 / React Native / TypeScript / EAS Buildを採用する。
 - 容量指定の実ファイル収束はiPhone実機未確認
 - WebP出力、写真保存、クリップボード、複数ZIP共有はiPhone実機未確認
 - アプリアイコンと起動画面は未作成
-- EAS iOS署名資格情報は未作成。対話モードでApple ID／2要素認証が必要
+- EAS iOS production buildは成功。Build ID `e5c2f593-2c1f-4e77-8095-671e1e90f691`
+- App Store Connect送信は`ascAppId`未設定のため、対話モードでのアプリ選択が必要
