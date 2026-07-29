@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "ぴたりサイズ",
+    "slug": "pitari-resize",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "jp.allsunday.pitariresize",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "選んだ写真を端末内でリサイズするために使用します。",
+        "NSPhotoLibraryAddUsageDescription": "リサイズした画像を写真ライブラリへ保存するために使用します。"
+      }
+    },
+    "android": {
+      "package": "jp.allsunday.pitariresize",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "選んだ写真を端末内でリサイズするために使用します。",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "選んだ写真を端末内でリサイズするために使用します。",
+          "savePhotosPermission": "リサイズした画像を写真ライブラリへ保存するために使用します。",
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d7480022-0db3-48dd-906e-43a12438ecdb"
+      }
+    },
+    "owner": "allsunday1122"
+  }
+}

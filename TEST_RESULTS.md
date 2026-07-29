@@ -30,3 +30,20 @@
 ## 判定
 
 PCブラウザ上のP0・P1は検出なし。v0.10はiPhone Safari実機確認待ちであり、製品化承認済みとは扱わない。
+
+## ネイティブ版 v0.1.0
+
+実施日: 2026-07-29
+
+| 項目 | 結果 |
+| --- | --- |
+| TypeScript `tsc --noEmit` | 合格 |
+| 寸法・入力検証テスト | 5件合格 |
+| Expo Doctor | 20 / 20合格 |
+| iOS JavaScript bundle | 合格、635 modules |
+
+未確認:
+
+- EAS iOSビルド
+- iPhone 16実機
+- HEIC、WebP、写真保存、共有、ZIP、コピー

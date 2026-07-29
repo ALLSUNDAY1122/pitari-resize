@@ -13,10 +13,10 @@
 
 ## 次の作業
 
-1. 専用Gitリポジトリと非公開GitHubリポジトリを作成する。
-2. 製品化方式を決定し、CIと自動テストを構築する。
+1. GitHub Actions CIを合格させる。
+2. EAS iOSクラウドビルドを作成する。
 3. iPhone Safariでv0.10の単体・複数・HEIC・共有・ZIPを確認する。
-4. ネイティブ版をクラウドビルドし、TestFlightへ送信する。
+4. ネイティブ版をTestFlightへ送信する。
 5. iPhone 16で実機確認する。
 
 ## 制約

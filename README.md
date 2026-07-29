@@ -4,7 +4,10 @@
 
 ## 現在地
 
-Safari価値検証版 v0.10のPCブラウザ試験が完了し、製品化が承認されました。実行可能な試作品は `prototype.html` です。
+Safari価値検証版 v0.10のPCブラウザ試験が完了し、製品化が承認されました。
+
+- `prototype.html`: Safari価値検証版
+- `mobile/`: Expo / React Nativeネイティブ版
 
 ## 開発原則
 
@@ -20,3 +23,4 @@ Safari価値検証版 v0.10のPCブラウザ試験が完了し、製品化が承
 - `TEST_RESULTS.md`: 試験結果
 - `CODEX_HANDOFF.md`: 引継ぎと次工程
 - `HUMAN_FEEDBACK.md`: iPhone Safari確認項目
+- `NATIVE_PLAN.md`: ネイティブ製品化方式と進捗

@@ -1,0 +1,635 @@
+import { StatusBar } from 'expo-status-bar';
+import * as Clipboard from 'expo-clipboard';
+import { File } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
+import { Asset as MediaAsset, requestPermissionsAsync } from 'expo-media-library';
+import * as Sharing from 'expo-sharing';
+import { useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  KeyboardTypeOptions,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from 'react-native';
+
+import { convertImage, ConvertedImage, createZip } from './src/imageProcessing';
+import {
+  dimensionsForCustom,
+  dimensionsForPreset,
+  formatBytes,
+  isValidCustomSize,
+  OutputFormat,
+  PRESETS,
+  ResizeMode
+} from './src/resize';
+
+const COLORS = {
+  accent: '#3454d1',
+  accentSoft: '#edf1ff',
+  background: '#f4f5f7',
+  card: '#ffffff',
+  text: '#182033',
+  muted: '#6f7787',
+  line: '#e2e5eb',
+  danger: '#c5372a',
+  success: '#2f7a4f'
+};
+
+const TARGETS = [500, 1000, 2000, 5000];
+
+type PickedImage = {
+  uri: string;
+  width: number;
+  height: number;
+  filename: string;
+  bytes: number;
+};
+
+function ChoiceButton({
+  active,
+  label,
+  detail,
+  onPress
+}: {
+  active: boolean;
+  label: string;
+  detail?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.choice,
+        active && styles.choiceActive,
+        pressed && styles.pressed
+      ]}
+    >
+      <Text style={[styles.choiceLabel, active && styles.choiceLabelActive]}>{label}</Text>
+      {detail ? <Text style={styles.choiceDetail}>{detail}</Text> : null}
+    </Pressable>
+  );
+}
+
+function NumberField({
+  label,
+  value,
+  onChange,
+  keyboardType = 'number-pad'
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  keyboardType?: KeyboardTypeOptions;
+}) {
+  return (
+    <View style={styles.numberField}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        keyboardType={keyboardType}
+        maxLength={4}
+        onChangeText={onChange}
+        style={styles.input}
+        value={value}
+      />
+    </View>
+  );
+}
+
+export default function App() {
+  const [picked, setPicked] = useState<PickedImage[]>([]);
+  const [mode, setMode] = useState<ResizeMode>('use');
+  const [presetId, setPresetId] = useState(PRESETS[0]?.id ?? 'market');
+  const [targetKB, setTargetKB] = useState(500);
+  const [customWidth, setCustomWidth] = useState('1200');
+  const [customHeight, setCustomHeight] = useState('1200');
+  const [keepRatio, setKeepRatio] = useState(true);
+  const [format, setFormat] = useState<OutputFormat>('jpeg');
+  const [results, setResults] = useState<ConvertedImage[]>([]);
+  const [status, setStatus] = useState('写真を選択してください。');
+  const [busy, setBusy] = useState(false);
+
+  const preset = useMemo(
+    () => PRESETS.find((item) => item.id === presetId) ?? PRESETS[0],
+    [presetId]
+  );
+
+  const reset = () => {
+    setPicked([]);
+    setResults([]);
+    setMode('use');
+    setPresetId(PRESETS[0]?.id ?? 'market');
+    setTargetKB(500);
+    setCustomWidth('1200');
+    setCustomHeight('1200');
+    setKeepRatio(true);
+    setFormat('jpeg');
+    setStatus('写真を選択してください。');
+  };
+
+  const pickImages = async () => {
+    try {
+      const response = await ImagePicker.launchImageLibraryAsync({
+        allowsEditing: false,
+        allowsMultipleSelection: true,
+        mediaTypes: ['images'],
+        orderedSelection: true,
+        preferredAssetRepresentationMode:
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+        quality: 1,
+        selectionLimit: 30,
+        shouldDownloadFromNetwork: true
+      });
+      if (response.canceled) return;
+      const selected = response.assets.map((asset, index) => ({
+        uri: asset.uri,
+        width: asset.width,
+        height: asset.height,
+        filename: asset.fileName ?? `image_${index + 1}`,
+        bytes: asset.fileSize ?? 0
+      }));
+      setPicked(selected);
+      setResults([]);
+      setStatus(`${selected.length}枚を選択しました。仕上がりを選んでください。`);
+    } catch (error) {
+      setStatus(`写真を読み込めませんでした。${error instanceof Error ? error.message : ''}`);
+    }
+  };
+
+  const convert = async () => {
+    if (!picked.length) {
+      setStatus('先に写真を選択してください。');
+      return;
+    }
+    const width = Number(customWidth);
+    const height = Number(customHeight);
+    if (mode === 'custom' && !isValidCustomSize(width, height)) {
+      setStatus('幅と高さは32〜8000で指定してください。');
+      return;
+    }
+    if (!preset) {
+      setStatus('用途プリセットを選択してください。');
+      return;
+    }
+
+    setBusy(true);
+    setResults([]);
+    const completed: ConvertedImage[] = [];
+    try {
+      for (let index = 0; index < picked.length; index += 1) {
+        const item = picked[index];
+        if (!item) continue;
+        setStatus(`変換中…（${index + 1}/${picked.length}）`);
+        const original = { width: item.width, height: item.height };
+        const size =
+          mode === 'use'
+            ? dimensionsForPreset(original, preset)
+            : mode === 'custom'
+              ? dimensionsForCustom(original, width, height, keepRatio)
+              : original;
+        const converted = await convertImage(
+          item.uri,
+          size,
+          format,
+          mode === 'capacity' ? targetKB * 1024 : undefined
+        );
+        completed.push({
+          ...converted,
+          filename: `${item.filename.replace(/\.[^.]+$/, '')}_pitari.${format === 'jpeg' ? 'jpg' : format}`
+        });
+      }
+      setResults(completed);
+      setStatus(
+        completed.length === 1
+          ? '変換が完了しました。写真へ保存できます。'
+          : `${completed.length}枚の変換が完了しました。`
+      );
+    } catch (error) {
+      setStatus(`変換に失敗しました。${error instanceof Error ? error.message : ''}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveAll = async () => {
+    if (!results.length) return;
+    const permission = await requestPermissionsAsync(true, ['photo']);
+    if (permission.status !== 'granted') {
+      Alert.alert('保存できません', '写真への追加を許可してください。');
+      return;
+    }
+    setBusy(true);
+    try {
+      for (const result of results) {
+        await MediaAsset.create(result.uri);
+      }
+      setStatus(`${results.length}枚を写真へ保存しました。`);
+    } catch (error) {
+      setStatus(`保存に失敗しました。${error instanceof Error ? error.message : ''}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const shareResults = async () => {
+    if (!results.length || !(await Sharing.isAvailableAsync())) return;
+    try {
+      if (results.length === 1 && results[0]) {
+        await Sharing.shareAsync(results[0].uri);
+      } else {
+        const zipUri = await createZip(results);
+        await Sharing.shareAsync(zipUri, {
+          dialogTitle: 'リサイズ済み画像をまとめて共有',
+          mimeType: 'application/zip',
+          UTI: 'public.zip-archive'
+        });
+      }
+    } catch (error) {
+      setStatus(`共有に失敗しました。${error instanceof Error ? error.message : ''}`);
+    }
+  };
+
+  const copyFirst = async () => {
+    const first = results[0];
+    if (!first) return;
+    try {
+      const base64 = await new File(first.uri).base64();
+      await Clipboard.setImageAsync(base64);
+      setStatus('変換後の画像をコピーしました。');
+    } catch (error) {
+      setStatus(`コピーに失敗しました。${error instanceof Error ? error.message : ''}`);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="dark" />
+      <ScrollView contentContainerStyle={styles.page}>
+        <View style={styles.header}>
+          <View style={styles.logo}>
+            <Text style={styles.logoText}>🖼️</Text>
+          </View>
+          <View style={styles.headerCopy}>
+            <Text style={styles.title}>ぴたりサイズ</Text>
+            <Text style={styles.subtitle}>用途を選ぶだけの画像リサイズ</Text>
+            <Text style={styles.badge}>ネイティブ試作 v0.1.0</Text>
+          </View>
+          <Pressable onPress={reset} style={({ pressed }) => [styles.reset, pressed && styles.pressed]}>
+            <Text style={styles.resetText}>↻ リセット</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>
+            <Text style={styles.step}>1</Text> 写真を選ぶ
+          </Text>
+          <View style={styles.preview}>
+            {picked[0] ? (
+              <Image source={{ uri: picked[0].uri }} resizeMode="cover" style={styles.previewImage} />
+            ) : (
+              <Text style={styles.previewEmpty}>写真をここに読み込みます</Text>
+            )}
+          </View>
+          <Pressable
+            onPress={pickImages}
+            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.primaryButtonText}>写真を選ぶ（複数可）</Text>
+          </Pressable>
+          <View style={styles.metaRow}>
+            <View style={styles.metaBox}>
+              <Text style={styles.metaLabel}>元サイズ</Text>
+              <Text style={styles.metaValue}>
+                {picked.length === 1 && picked[0]
+                  ? `${picked[0].width} × ${picked[0].height}`
+                  : picked.length
+                    ? `${picked.length}枚選択中`
+                    : '未選択'}
+              </Text>
+            </View>
+            <View style={styles.metaBox}>
+              <Text style={styles.metaLabel}>元容量</Text>
+              <Text style={styles.metaValue}>
+                {picked.length ? formatBytes(picked.reduce((sum, item) => sum + item.bytes, 0)) : '—'}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>
+            <Text style={styles.step}>2</Text> 仕上がりを選ぶ
+          </Text>
+          <View style={styles.segment}>
+            {(
+              [
+                ['use', '用途'],
+                ['capacity', '容量'],
+                ['custom', '自由指定']
+              ] as const
+            ).map(([value, label]) => (
+              <Pressable
+                key={value}
+                onPress={() => setMode(value)}
+                style={[styles.segmentItem, mode === value && styles.segmentItemActive]}
+              >
+                <Text style={[styles.segmentText, mode === value && styles.segmentTextActive]}>
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {mode === 'use' ? (
+            <View style={styles.grid}>
+              {PRESETS.map((item) => (
+                <ChoiceButton
+                  active={presetId === item.id}
+                  detail={item.detail}
+                  key={item.id}
+                  label={item.label}
+                  onPress={() => setPresetId(item.id)}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {mode === 'capacity' ? (
+            <View style={styles.grid}>
+              {TARGETS.map((value) => (
+                <ChoiceButton
+                  active={targetKB === value}
+                  key={value}
+                  label={value >= 1000 ? `${value / 1000}MB以下` : `${value}KB以下`}
+                  onPress={() => setTargetKB(value)}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {mode === 'custom' ? (
+            <>
+              <View style={styles.customRow}>
+                <NumberField label="幅" onChange={setCustomWidth} value={customWidth} />
+                <Text style={styles.times}>×</Text>
+                <NumberField label="高さ" onChange={setCustomHeight} value={customHeight} />
+              </View>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: keepRatio }}
+                onPress={() => setKeepRatio((value) => !value)}
+                style={styles.checkRow}
+              >
+                <Text style={styles.check}>{keepRatio ? '☑' : '☐'}</Text>
+                <Text style={styles.checkLabel}>縦横比を保つ</Text>
+              </Pressable>
+            </>
+          ) : null}
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>
+            <Text style={styles.step}>3</Text> 変換して保存
+          </Text>
+          <Text style={styles.fieldLabel}>形式</Text>
+          <View style={styles.formatRow}>
+            {(['jpeg', 'png', 'webp'] as const).map((value) => (
+              <ChoiceButton
+                active={format === value}
+                key={value}
+                label={value.toUpperCase()}
+                onPress={() => setFormat(value)}
+              />
+            ))}
+          </View>
+          <Text style={styles.notice}>
+            写真向けはJPEGがおすすめです。PNGは容量指定に届かない場合があります。
+          </Text>
+          <Pressable
+            disabled={busy}
+            onPress={convert}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              busy && styles.disabled,
+              pressed && styles.pressed
+            ]}
+          >
+            {busy ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.primaryButtonText}>
+                {picked.length > 1 ? `${picked.length}枚を一括変換する` : '変換する'}
+              </Text>
+            )}
+          </Pressable>
+          <Text
+            style={[
+              styles.status,
+              status.includes('失敗') || status.includes('指定してください')
+                ? styles.statusError
+                : styles.statusSuccess
+            ]}
+          >
+            {status}
+          </Text>
+
+          {results.length ? (
+            <>
+              <View style={styles.resultGrid}>
+                {results.map((result, index) => (
+                  <View key={`${result.uri}-${index}`} style={styles.resultCard}>
+                    <Image source={{ uri: result.uri }} style={styles.resultImage} />
+                    <Text style={styles.resultValue}>
+                      {result.width} × {result.height}
+                    </Text>
+                    <Text style={styles.resultMeta}>{formatBytes(result.bytes)}</Text>
+                  </View>
+                ))}
+              </View>
+              <Pressable onPress={saveAll} style={styles.primaryButton}>
+                <Text style={styles.primaryButtonText}>写真へ保存</Text>
+              </Pressable>
+              <View style={styles.actionRow}>
+                <Pressable onPress={shareResults} style={styles.secondaryButton}>
+                  <Text style={styles.secondaryButtonText}>共有</Text>
+                </Pressable>
+                {results.length === 1 ? (
+                  <Pressable onPress={copyFirst} style={styles.secondaryButton}>
+                    <Text style={styles.secondaryButtonText}>画像をコピー</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </>
+          ) : null}
+        </View>
+
+        <Text style={styles.footer}>ログイン・広告・外部送信なし</Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: COLORS.background },
+  page: { padding: 14, paddingBottom: 40, gap: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 8 },
+  logo: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#1d2433',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  logoText: { fontSize: 21 },
+  headerCopy: { flex: 1 },
+  title: { color: COLORS.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+  subtitle: { color: COLORS.muted, fontSize: 12, marginTop: 1 },
+  badge: {
+    color: COLORS.muted,
+    borderColor: COLORS.line,
+    borderWidth: 1,
+    borderRadius: 10,
+    alignSelf: 'flex-start',
+    fontSize: 9,
+    marginTop: 5,
+    paddingHorizontal: 7,
+    paddingVertical: 2
+  },
+  reset: {
+    borderColor: COLORS.line,
+    borderWidth: 1,
+    borderRadius: 11,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    backgroundColor: COLORS.card
+  },
+  resetText: { color: COLORS.muted, fontSize: 12, fontWeight: '700' },
+  card: {
+    backgroundColor: COLORS.card,
+    borderColor: COLORS.line,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 18,
+    gap: 12,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2
+  },
+  sectionTitle: { color: COLORS.text, fontSize: 15, fontWeight: '800' },
+  step: { color: COLORS.accent, fontSize: 18 },
+  preview: {
+    height: 190,
+    borderRadius: 14,
+    backgroundColor: '#f0f2f5',
+    borderColor: COLORS.line,
+    borderStyle: 'dashed',
+    borderWidth: 1,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  previewImage: { width: '100%', height: '100%' },
+  previewEmpty: { color: COLORS.muted, fontSize: 13 },
+  primaryButton: {
+    minHeight: 48,
+    backgroundColor: COLORS.accent,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16
+  },
+  primaryButtonText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  pressed: { transform: [{ scale: 0.98 }], opacity: 0.88 },
+  disabled: { opacity: 0.55 },
+  metaRow: { flexDirection: 'row', gap: 10 },
+  metaBox: { flex: 1, backgroundColor: '#f5f6f8', borderRadius: 12, padding: 11 },
+  metaLabel: { color: COLORS.muted, fontSize: 10 },
+  metaValue: { color: COLORS.text, fontSize: 14, fontWeight: '700', marginTop: 4 },
+  segment: { flexDirection: 'row', backgroundColor: '#f2f3f6', padding: 3, borderRadius: 12 },
+  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 9 },
+  segmentItemActive: {
+    backgroundColor: COLORS.card,
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 1
+  },
+  segmentText: { color: COLORS.muted, fontSize: 13, fontWeight: '700' },
+  segmentTextActive: { color: COLORS.text },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  choice: {
+    minWidth: '30%',
+    flexGrow: 1,
+    borderColor: COLORS.line,
+    borderWidth: 1,
+    borderRadius: 12,
+    backgroundColor: COLORS.card,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+    alignItems: 'center'
+  },
+  choiceActive: { borderColor: COLORS.accent, backgroundColor: COLORS.accentSoft },
+  choiceLabel: { color: COLORS.text, fontSize: 12, fontWeight: '700' },
+  choiceLabelActive: { color: COLORS.accent },
+  choiceDetail: { color: COLORS.muted, fontSize: 10, marginTop: 3 },
+  customRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  numberField: { flex: 1 },
+  fieldLabel: { color: COLORS.muted, fontSize: 11, fontWeight: '700', marginBottom: 5 },
+  input: {
+    color: COLORS.text,
+    borderColor: COLORS.line,
+    borderWidth: 1,
+    borderRadius: 11,
+    backgroundColor: COLORS.card,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    fontSize: 16
+  },
+  times: { color: COLORS.muted, fontSize: 16, paddingBottom: 12 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  check: { color: COLORS.accent, fontSize: 18 },
+  checkLabel: { color: COLORS.muted, fontSize: 12 },
+  formatRow: { flexDirection: 'row', gap: 8 },
+  notice: { color: COLORS.muted, fontSize: 11, lineHeight: 17 },
+  status: { borderRadius: 10, padding: 10, fontSize: 12, lineHeight: 17 },
+  statusSuccess: { color: COLORS.success, backgroundColor: '#edf8f1' },
+  statusError: { color: COLORS.danger, backgroundColor: '#fff0ee' },
+  resultGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  resultCard: {
+    width: '31%',
+    borderColor: COLORS.line,
+    borderWidth: 1,
+    borderRadius: 11,
+    overflow: 'hidden',
+    backgroundColor: COLORS.card
+  },
+  resultImage: { width: '100%', aspectRatio: 1, backgroundColor: '#f0f2f5' },
+  resultValue: { color: COLORS.text, fontSize: 10, fontWeight: '700', padding: 6, paddingBottom: 1 },
+  resultMeta: { color: COLORS.muted, fontSize: 9, paddingHorizontal: 6, paddingBottom: 6 },
+  actionRow: { flexDirection: 'row', gap: 8 },
+  secondaryButton: {
+    flex: 1,
+    minHeight: 44,
+    borderColor: COLORS.line,
+    borderWidth: 1,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.card
+  },
+  secondaryButtonText: { color: COLORS.text, fontSize: 13, fontWeight: '700' },
+  footer: { color: COLORS.muted, textAlign: 'center', fontSize: 10, paddingVertical: 8 }
+});
