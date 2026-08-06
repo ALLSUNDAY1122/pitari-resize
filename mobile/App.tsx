@@ -45,6 +45,7 @@ const COLORS = {
 };
 
 const TARGETS = [500, 1000, 2000, 5000];
+const VIDEO_TARGETS = [500, 1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000];
 const PRO_PRODUCT_ID = 'jp.allsunday.pitariresize.pro.lifetime';
 const PRO_FALLBACK_PRICE = '¥800';
 
@@ -529,7 +530,7 @@ export default function App() {
 
           {mode === 'capacity' ? (
             <View style={styles.grid}>
-              {TARGETS.map((value) => (
+              {(isVideoSelected ? VIDEO_TARGETS : TARGETS).map((value) => (
                 <ChoiceButton
                   active={targetKB === value}
                   key={value}
@@ -584,7 +585,7 @@ export default function App() {
           </>}
           <Text style={styles.notice}>
             {isVideoSelected
-              ? '動画は端末内でMP4として圧縮します。長時間動画では、指定容量に収まらない場合があります。'
+              ? '動画は端末内でMP4として圧縮します。出力容量は最大100MBまで指定できます。元動画の容量にアプリ側の上限はありませんが、端末の空き容量を確保してください。'
               : '写真向けはJPEGがおすすめです。PNGは容量指定に届かない場合があります。'}
           </Text>
           <Pressable

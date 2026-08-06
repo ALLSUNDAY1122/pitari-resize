@@ -17,6 +17,30 @@ type VideoMetadata = {
   height?: number;
 };
 
+const MAX_COMPRESSION_ATTEMPTS = 4;
+
+function maxDimensionForTarget(targetBytes?: number): number {
+  if (!targetBytes || targetBytes >= 20 * 1024 * 1024) return 2160;
+  if (targetBytes >= 10 * 1024 * 1024) return 1440;
+  if (targetBytes >= 5 * 1024 * 1024) return 1080;
+  if (targetBytes >= 2 * 1024 * 1024) return 720;
+  return 480;
+}
+
+function overallProgress(attempt: number, progress: number): number {
+  // Reserve the final few percent for checking the generated file size and,
+  // when needed, retrying at a lower bitrate. This keeps the UI monotonic.
+  const ranges = [
+    [0, 0.8],
+    [0.8, 0.92],
+    [0.92, 0.98],
+    [0.98, 0.995]
+  ] as const;
+  const [start, end] = ranges[attempt] ?? ranges[MAX_COMPRESSION_ATTEMPTS - 1]!;
+  const normalized = Math.min(1, Math.max(0, progress));
+  return start + (end - start) * normalized;
+}
+
 function targetBitrate(targetBytes: number, durationSeconds: number): number {
   const audioBitrate = 64_000;
   const safetyMargin = 0.78;
@@ -32,10 +56,11 @@ export async function compressVideo(
   const localUri = await getRealPath(sourceUri, 'video');
   const sourceMetadata = (await getVideoMetaData(localUri)) as VideoMetadata;
   const duration = Math.max(sourceMetadata.duration ?? 1, 1);
-  let maxSize = targetBytes && targetBytes <= 500 * 1024 ? 480 : 720;
+  let maxSize = maxDimensionForTarget(targetBytes);
   let bitrate = targetBytes ? targetBitrate(targetBytes, duration) : 1_500_000;
+  let lastProgress = 0;
 
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  for (let attempt = 0; attempt < MAX_COMPRESSION_ATTEMPTS; attempt += 1) {
     const uri = await Video.compress(
       localUri,
       {
@@ -44,7 +69,10 @@ export async function compressVideo(
         bitrate,
         minimumFileSizeForCompress: 0
       },
-      onProgress
+      (progress) => {
+        lastProgress = Math.max(lastProgress, overallProgress(attempt, progress));
+        onProgress?.(lastProgress);
+      }
     );
     const bytes = new File(uri).size ?? 0;
     if (bytes <= 0) {
@@ -52,6 +80,7 @@ export async function compressVideo(
     }
     const metadata = (await getVideoMetaData(uri)) as VideoMetadata;
     if (!targetBytes || bytes <= targetBytes) {
+      onProgress?.(1);
       return {
         kind: 'video',
         uri,
