@@ -25,25 +25,41 @@ const EXTENSIONS: Record<OutputFormat, string> = {
   webp: 'webp'
 };
 
+const MIN_QUALITY = 0.05;
+const MAX_RENDER_ATTEMPTS = 28;
+
 async function render(
   sourceUri: string,
   size: Size,
   format: OutputFormat,
   quality: number
 ): Promise<ConvertedImage> {
-  const context = ImageManipulator.ImageManipulator.manipulate(sourceUri);
-  context.resize({ width: size.width, height: size.height });
-  const image = await context.renderAsync();
-  const saved = await image.saveAsync({
+  // `manipulateAsync` performs the resize and encoding in one native operation.
+  // It is retained here because it reliably returns the encoded file's dimensions
+  // and byte size on iOS, which are required to guarantee a capacity limit.
+  const saved = await ImageManipulator.manipulateAsync(
+    sourceUri,
+    [{ resize: { width: size.width, height: size.height } }],
+    {
     compress: format === 'png' ? 1 : quality,
     format: SAVE_FORMATS[format]
-  });
+    }
+  );
   const file = new File(saved.uri);
+  const bytes = file.size ?? 0;
+
+  if (saved.width !== size.width || saved.height !== size.height) {
+    throw new Error('画像のリサイズ結果を確認できませんでした。もう一度お試しください。');
+  }
+  if (bytes <= 0) {
+    throw new Error('変換後のファイルサイズを取得できませんでした。');
+  }
+
   return {
     uri: saved.uri,
     width: saved.width,
     height: saved.height,
-    bytes: file.size ?? 0,
+    bytes,
     filename: `pitari_${Date.now()}.${EXTENSIONS[format]}`,
     format
   };
@@ -60,20 +76,60 @@ export async function convertImage(
   }
 
   let currentSize = size;
-  let quality = 0.92;
-  let latest = await render(sourceUri, currentSize, format, quality);
+  let renderAttempts = 0;
 
-  for (let attempt = 0; attempt < 14 && latest.bytes > targetBytes; attempt += 1) {
-    if (format !== 'png' && quality > 0.38) {
-      quality = Math.max(0.35, quality - 0.1);
-    } else {
-      currentSize = shrinkSize(currentSize);
-      quality = format === 'png' ? 1 : 0.72;
+  while (renderAttempts < MAX_RENDER_ATTEMPTS) {
+    if (format === 'png') {
+      const candidate = await render(sourceUri, currentSize, format, 1);
+      renderAttempts += 1;
+      if (candidate.bytes <= targetBytes) return candidate;
+      currentSize = nextSmallerSize(currentSize, candidate.bytes, targetBytes);
+      continue;
     }
-    latest = await render(sourceUri, currentSize, format, quality);
+
+    // Find the highest quality that is within the requested size at this resolution.
+    let lowerQuality = MIN_QUALITY;
+    let upperQuality = 0.9;
+    let best: ConvertedImage | undefined;
+
+    for (let step = 0; step < 6 && renderAttempts < MAX_RENDER_ATTEMPTS; step += 1) {
+      const quality = step === 0 ? upperQuality : (lowerQuality + upperQuality) / 2;
+      const candidate = await render(sourceUri, currentSize, format, quality);
+      renderAttempts += 1;
+
+      if (candidate.bytes <= targetBytes) {
+        if (step === 0) return candidate;
+        best = candidate;
+        lowerQuality = quality;
+      } else {
+        upperQuality = quality;
+      }
+    }
+
+    if (best) return best;
+
+    const smallestCandidate = await render(sourceUri, currentSize, format, MIN_QUALITY);
+    renderAttempts += 1;
+    if (smallestCandidate.bytes <= targetBytes) return smallestCandidate;
+    currentSize = nextSmallerSize(currentSize, smallestCandidate.bytes, targetBytes);
   }
 
-  return latest;
+  throw new Error('指定容量まで小さくできませんでした。JPEGまたはWEBPでお試しください。');
+}
+
+function nextSmallerSize(size: Size, currentBytes: number, targetBytes: number): Size {
+  if (size.width <= 32 || size.height <= 32) {
+    throw new Error('指定容量まで小さくできませんでした。');
+  }
+
+  // Pixel count and encoded file size are roughly proportional. Leave a margin
+  // so repeated work is avoided for photographs with dense detail or text.
+  const factor = Math.max(0.35, Math.min(0.85, Math.sqrt(targetBytes / currentBytes) * 0.92));
+  const smaller = shrinkSize(size, factor);
+  if (smaller.width === size.width && smaller.height === size.height) {
+    throw new Error('指定容量まで小さくできませんでした。');
+  }
+  return smaller;
 }
 
 export async function createZip(results: ConvertedImage[]): Promise<string> {
