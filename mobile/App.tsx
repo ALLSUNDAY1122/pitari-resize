@@ -4,7 +4,7 @@ import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { Asset as MediaAsset, requestPermissionsAsync } from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,6 +18,7 @@ import {
   TextInput,
   View
 } from 'react-native';
+import { useIAP } from 'expo-iap';
 
 import { convertImage, ConvertedImage, createZip } from './src/imageProcessing';
 import { compressVideo, ConvertedVideo } from './src/videoProcessing';
@@ -44,6 +45,8 @@ const COLORS = {
 };
 
 const TARGETS = [500, 1000, 2000, 5000];
+const PRO_PRODUCT_ID = 'jp.allsunday.pitariresize.pro.lifetime';
+const PRO_FALLBACK_PRICE = '¥800';
 
 type MediaKind = 'image' | 'video';
 
@@ -122,6 +125,55 @@ export default function App() {
   const [results, setResults] = useState<Array<ConvertedImage | ConvertedVideo>>([]);
   const [status, setStatus] = useState('写真を選択してください。');
   const [busy, setBusy] = useState(false);
+  const [isPro, setIsPro] = useState(false);
+  const [purchaseBusy, setPurchaseBusy] = useState(false);
+
+  const {
+    connected: storeConnected,
+    products,
+    availablePurchases,
+    fetchProducts,
+    getAvailablePurchases,
+    requestPurchase,
+    restorePurchases,
+    finishTransaction
+  } = useIAP({
+    onPurchaseSuccess: async (purchase) => {
+      if (purchase.productId !== PRO_PRODUCT_ID) return;
+      try {
+        await finishTransaction({ purchase, isConsumable: false });
+        setIsPro(true);
+        setStatus('Proを有効にしました。すべての機能をご利用いただけます。');
+        Alert.alert('購入完了', 'ぴたりサイズ Pro を有効にしました。');
+      } catch (error) {
+        setStatus(`購入の確定に失敗しました。${error instanceof Error ? error.message : ''}`);
+      } finally {
+        setPurchaseBusy(false);
+      }
+    },
+    onPurchaseError: (error) => {
+      setPurchaseBusy(false);
+      if (error.code !== 'user-cancelled') {
+        Alert.alert('購入できませんでした', error.message);
+      }
+    },
+    onError: (error) => setStatus(`ストアに接続できません。${error.message}`)
+  });
+
+  const proProduct = products.find((product) => product.id === PRO_PRODUCT_ID);
+  const proPrice = proProduct?.displayPrice ?? PRO_FALLBACK_PRICE;
+
+  useEffect(() => {
+    if (!storeConnected) return;
+    void fetchProducts({ skus: [PRO_PRODUCT_ID], type: 'in-app' });
+    void getAvailablePurchases();
+  }, [fetchProducts, getAvailablePurchases, storeConnected]);
+
+  useEffect(() => {
+    if (availablePurchases.some((purchase) => purchase.productId === PRO_PRODUCT_ID)) {
+      setIsPro(true);
+    }
+  }, [availablePurchases]);
 
   const preset = useMemo(
     () => PRESETS.find((item) => item.id === presetId) ?? PRESETS[0],
@@ -143,6 +195,10 @@ export default function App() {
   };
 
   const pickMedia = async (kind: MediaKind) => {
+    if (kind === 'video' && !isPro) {
+      Alert.alert('ぴたりサイズ Pro', '動画圧縮はPro限定機能です。購入するとすぐに使えます。');
+      return;
+    }
     try {
       const response = await ImagePicker.launchImageLibraryAsync({
         allowsEditing: false,
@@ -164,6 +220,10 @@ export default function App() {
         filename: asset.fileName ?? `image_${index + 1}`,
         bytes: asset.fileSize ?? 0
       }));
+      if (kind === 'image' && selected.length > 1 && !isPro) {
+        Alert.alert('ぴたりサイズ Pro', '複数枚の一括変換はPro限定機能です。無料版では写真を1枚ずつ変換できます。');
+        return;
+      }
       setPicked(selected);
       setResults([]);
       setMode(kind === 'video' ? 'capacity' : 'use');
@@ -185,6 +245,10 @@ export default function App() {
     const width = Number(customWidth);
     const height = Number(customHeight);
     const isVideo = picked[0]?.kind === 'video';
+    if ((isVideo || picked.length > 1) && !isPro) {
+      Alert.alert('ぴたりサイズ Pro', '動画圧縮と複数枚の一括変換はPro限定機能です。');
+      return;
+    }
     if (!isVideo && mode === 'custom' && !isValidCustomSize(width, height)) {
       setStatus('幅と高さは32〜8000で指定してください。');
       return;
@@ -293,6 +357,43 @@ export default function App() {
     }
   };
 
+  const purchasePro = async () => {
+    if (!storeConnected || !proProduct) {
+      Alert.alert('準備中', 'ストアの商品情報を読み込んでいます。少し待ってからもう一度お試しください。');
+      return;
+    }
+    setPurchaseBusy(true);
+    try {
+      await requestPurchase({
+        request: {
+          apple: { sku: PRO_PRODUCT_ID },
+          google: { skus: [PRO_PRODUCT_ID] }
+        },
+        type: 'in-app'
+      });
+    } catch (error) {
+      setPurchaseBusy(false);
+      Alert.alert('購入できませんでした', error instanceof Error ? error.message : '時間をおいて再度お試しください。');
+    }
+  };
+
+  const restorePro = async () => {
+    if (!storeConnected) {
+      Alert.alert('準備中', 'ストアに接続中です。少し待ってからもう一度お試しください。');
+      return;
+    }
+    setPurchaseBusy(true);
+    try {
+      await restorePurchases();
+      await getAvailablePurchases();
+      setStatus('購入履歴を確認しました。');
+    } catch (error) {
+      Alert.alert('復元できませんでした', error instanceof Error ? error.message : '時間をおいて再度お試しください。');
+    } finally {
+      setPurchaseBusy(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
@@ -309,6 +410,33 @@ export default function App() {
           <Pressable onPress={reset} style={({ pressed }) => [styles.reset, pressed && styles.pressed]}>
             <Text style={styles.resetText}>↻ リセット</Text>
           </Pressable>
+        </View>
+
+        <View style={[styles.card, styles.proCard]}>
+          <View style={styles.proHeading}>
+            <View>
+              <Text style={styles.proTitle}>ぴたりサイズ Pro</Text>
+              <Text style={styles.proDescription}>動画圧縮・複数枚の一括変換をずっと使える買い切り版</Text>
+            </View>
+            <Text style={styles.proPrice}>{proPrice}</Text>
+          </View>
+          {isPro ? (
+            <Text style={styles.proUnlocked}>✓ Proをご利用中です</Text>
+          ) : (
+            <>
+              <Pressable
+                disabled={purchaseBusy || !storeConnected || !proProduct}
+                onPress={purchasePro}
+                style={({ pressed }) => [styles.proButton, (purchaseBusy || !storeConnected || !proProduct) && styles.disabled, pressed && styles.pressed]}
+              >
+                {purchaseBusy ? <ActivityIndicator color="#1d2433" /> : <Text style={styles.proButtonText}>Proを購入する</Text>}
+              </Pressable>
+              <Pressable disabled={purchaseBusy} onPress={restorePro} style={styles.restoreButton}>
+                <Text style={styles.restoreText}>購入を復元</Text>
+              </Pressable>
+            </>
+          )}
+          <Text style={styles.proLegal}>買い切り · 定期購入なし · 同じApple IDで購入を復元できます</Text>
         </View>
 
         <View style={styles.card}>
@@ -580,6 +708,33 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2
   },
+  proCard: { backgroundColor: '#1d2433', borderColor: '#1d2433' },
+  proHeading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+  proTitle: { color: '#fff', fontSize: 17, fontWeight: '800' },
+  proDescription: { color: '#cfd7ec', fontSize: 11, lineHeight: 16, marginTop: 4, maxWidth: 230 },
+  proPrice: { color: '#fff', fontSize: 20, fontWeight: '800' },
+  proButton: {
+    minHeight: 46,
+    backgroundColor: '#ffffff',
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16
+  },
+  proButtonText: { color: '#1d2433', fontSize: 15, fontWeight: '800' },
+  proUnlocked: {
+    color: '#7fe0a6',
+    backgroundColor: '#243b32',
+    borderRadius: 12,
+    fontSize: 14,
+    fontWeight: '800',
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    textAlign: 'center'
+  },
+  restoreButton: { alignItems: 'center', paddingVertical: 2 },
+  restoreText: { color: '#cfd7ec', fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
+  proLegal: { color: '#9faac3', fontSize: 10, lineHeight: 15, textAlign: 'center' },
   sectionTitle: { color: COLORS.text, fontSize: 15, fontWeight: '800' },
   step: { color: COLORS.accent, fontSize: 18 },
   preview: {

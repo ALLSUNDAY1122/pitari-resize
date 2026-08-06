@@ -8,6 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
+      "deploymentTarget": "15.0",
       "bundleIdentifier": "jp.allsunday.pitariresize",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
