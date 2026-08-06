@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "deploymentTarget": "15.0",
+      "deploymentTarget": "16.4",
       "bundleIdentifier": "jp.allsunday.pitariresize",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -28,6 +28,14 @@
       ]
     },
     "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ],
       "react-native-compressor",
       [
         "expo-image-picker",
