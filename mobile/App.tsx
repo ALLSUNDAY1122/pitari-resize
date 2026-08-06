@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 
 import { convertImage, ConvertedImage, createZip } from './src/imageProcessing';
+import { compressVideo, ConvertedVideo } from './src/videoProcessing';
 import {
   dimensionsForCustom,
   dimensionsForPreset,
@@ -44,7 +45,10 @@ const COLORS = {
 
 const TARGETS = [500, 1000, 2000, 5000];
 
-type PickedImage = {
+type MediaKind = 'image' | 'video';
+
+type PickedMedia = {
+  kind: MediaKind;
   uri: string;
   width: number;
   height: number;
@@ -107,7 +111,7 @@ function NumberField({
 }
 
 export default function App() {
-  const [picked, setPicked] = useState<PickedImage[]>([]);
+  const [picked, setPicked] = useState<PickedMedia[]>([]);
   const [mode, setMode] = useState<ResizeMode>('use');
   const [presetId, setPresetId] = useState(PRESETS[0]?.id ?? 'market');
   const [targetKB, setTargetKB] = useState(500);
@@ -115,7 +119,7 @@ export default function App() {
   const [customHeight, setCustomHeight] = useState('1200');
   const [keepRatio, setKeepRatio] = useState(true);
   const [format, setFormat] = useState<OutputFormat>('jpeg');
-  const [results, setResults] = useState<ConvertedImage[]>([]);
+  const [results, setResults] = useState<Array<ConvertedImage | ConvertedVideo>>([]);
   const [status, setStatus] = useState('写真を選択してください。');
   const [busy, setBusy] = useState(false);
 
@@ -123,6 +127,7 @@ export default function App() {
     () => PRESETS.find((item) => item.id === presetId) ?? PRESETS[0],
     [presetId]
   );
+  const isVideoSelected = picked[0]?.kind === 'video';
 
   const reset = () => {
     setPicked([]);
@@ -137,21 +142,22 @@ export default function App() {
     setStatus('写真を選択してください。');
   };
 
-  const pickImages = async () => {
+  const pickMedia = async (kind: MediaKind) => {
     try {
       const response = await ImagePicker.launchImageLibraryAsync({
         allowsEditing: false,
-        allowsMultipleSelection: true,
-        mediaTypes: ['images'],
+        allowsMultipleSelection: kind === 'image',
+        mediaTypes: [kind === 'image' ? 'images' : 'videos'],
         orderedSelection: true,
         preferredAssetRepresentationMode:
           ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
         quality: 1,
-        selectionLimit: 30,
+        selectionLimit: kind === 'image' ? 30 : 1,
         shouldDownloadFromNetwork: true
       });
       if (response.canceled) return;
       const selected = response.assets.map((asset, index) => ({
+        kind,
         uri: asset.uri,
         width: asset.width,
         height: asset.height,
@@ -160,40 +166,56 @@ export default function App() {
       }));
       setPicked(selected);
       setResults([]);
-      setStatus(`${selected.length}枚を選択しました。仕上がりを選んでください。`);
+      setMode(kind === 'video' ? 'capacity' : 'use');
+      setStatus(
+        kind === 'video'
+          ? '動画を選択しました。容量を選んで圧縮してください。'
+          : `${selected.length}枚を選択しました。仕上がりを選んでください。`
+      );
     } catch (error) {
-      setStatus(`写真を読み込めませんでした。${error instanceof Error ? error.message : ''}`);
+      setStatus(`ファイルを読み込めませんでした。${error instanceof Error ? error.message : ''}`);
     }
   };
 
   const convert = async () => {
     if (!picked.length) {
-      setStatus('先に写真を選択してください。');
+      setStatus('先に写真または動画を選択してください。');
       return;
     }
     const width = Number(customWidth);
     const height = Number(customHeight);
-    if (mode === 'custom' && !isValidCustomSize(width, height)) {
+    const isVideo = picked[0]?.kind === 'video';
+    if (!isVideo && mode === 'custom' && !isValidCustomSize(width, height)) {
       setStatus('幅と高さは32〜8000で指定してください。');
       return;
     }
-    if (!preset) {
+    if (!isVideo && !preset) {
       setStatus('用途プリセットを選択してください。');
       return;
     }
 
     setBusy(true);
     setResults([]);
-    const completed: ConvertedImage[] = [];
+    const completed: Array<ConvertedImage | ConvertedVideo> = [];
     try {
       for (let index = 0; index < picked.length; index += 1) {
         const item = picked[index];
         if (!item) continue;
-        setStatus(`変換中…（${index + 1}/${picked.length}）`);
+        setStatus(`${item.kind === 'video' ? '動画を圧縮中' : '変換中'}…（${index + 1}/${picked.length}）`);
+        if (item.kind === 'video') {
+          const converted = await compressVideo(
+            item.uri,
+            item.filename,
+            mode === 'capacity' ? targetKB * 1024 : undefined,
+            (progress) => setStatus(`動画を圧縮中… ${Math.round(progress * 100)}%`)
+          );
+          completed.push(converted);
+          continue;
+        }
         const original = { width: item.width, height: item.height };
         const size =
           mode === 'use'
-            ? dimensionsForPreset(original, preset)
+            ? dimensionsForPreset(original, preset!)
             : mode === 'custom'
               ? dimensionsForCustom(original, width, height, keepRatio)
               : original;
@@ -211,8 +233,8 @@ export default function App() {
       setResults(completed);
       setStatus(
         completed.length === 1
-          ? '変換が完了しました。写真へ保存できます。'
-          : `${completed.length}枚の変換が完了しました。`
+          ? `${completed[0]?.kind === 'video' ? '動画圧縮' : '変換'}が完了しました。写真へ保存できます。`
+          : `${completed.length}件の変換が完了しました。`
       );
     } catch (error) {
       setStatus(`変換に失敗しました。${error instanceof Error ? error.message : ''}`);
@@ -233,7 +255,7 @@ export default function App() {
       for (const result of results) {
         await MediaAsset.create(result.uri);
       }
-      setStatus(`${results.length}枚を写真へ保存しました。`);
+      setStatus(`${results.length}件を写真へ保存しました。`);
     } catch (error) {
       setStatus(`保存に失敗しました。${error instanceof Error ? error.message : ''}`);
     } finally {
@@ -261,7 +283,7 @@ export default function App() {
 
   const copyFirst = async () => {
     const first = results[0];
-    if (!first) return;
+    if (!first || first.kind !== 'image') return;
     try {
       const base64 = await new File(first.uri).base64();
       await Clipboard.setImageAsync(base64);
@@ -291,21 +313,34 @@ export default function App() {
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>
-            <Text style={styles.step}>1</Text> 写真を選ぶ
+            <Text style={styles.step}>1</Text> 写真・動画を選ぶ
           </Text>
           <View style={styles.preview}>
-            {picked[0] ? (
+            {picked[0]?.kind === 'image' ? (
               <Image source={{ uri: picked[0].uri }} resizeMode="cover" style={styles.previewImage} />
+            ) : picked[0]?.kind === 'video' ? (
+              <View style={styles.videoPreview}>
+                <Text style={styles.videoPreviewIcon}>🎬</Text>
+                <Text style={styles.previewEmpty}>選択した動画</Text>
+              </View>
             ) : (
-              <Text style={styles.previewEmpty}>写真をここに読み込みます</Text>
+              <Text style={styles.previewEmpty}>写真または動画をここに読み込みます</Text>
             )}
           </View>
-          <Pressable
-            onPress={pickImages}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-          >
-            <Text style={styles.primaryButtonText}>写真を選ぶ（複数可）</Text>
-          </Pressable>
+          <View style={styles.actionRow}>
+            <Pressable
+              onPress={() => pickMedia('image')}
+              style={({ pressed }) => [styles.primaryButton, styles.pickButton, pressed && styles.pressed]}
+            >
+              <Text style={styles.primaryButtonText}>写真を選ぶ</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => pickMedia('video')}
+              style={({ pressed }) => [styles.secondaryButton, styles.pickButton, pressed && styles.pressed]}
+            >
+              <Text style={styles.secondaryButtonText}>動画を選ぶ</Text>
+            </Pressable>
+          </View>
           <View style={styles.metaRow}>
             <View style={styles.metaBox}>
               <Text style={styles.metaLabel}>元サイズ</Text>
@@ -330,7 +365,7 @@ export default function App() {
           <Text style={styles.sectionTitle}>
             <Text style={styles.step}>2</Text> 仕上がりを選ぶ
           </Text>
-          <View style={styles.segment}>
+          {!isVideoSelected ? <View style={styles.segment}>
             {(
               [
                 ['use', '用途'],
@@ -348,9 +383,9 @@ export default function App() {
                 </Text>
               </Pressable>
             ))}
-          </View>
+          </View> : null}
 
-          {mode === 'use' ? (
+          {!isVideoSelected && mode === 'use' ? (
             <View style={styles.grid}>
               {PRESETS.map((item) => (
                 <ChoiceButton
@@ -377,7 +412,7 @@ export default function App() {
             </View>
           ) : null}
 
-          {mode === 'custom' ? (
+          {!isVideoSelected && mode === 'custom' ? (
             <>
               <View style={styles.customRow}>
                 <NumberField label="幅" onChange={setCustomWidth} value={customWidth} />
@@ -401,6 +436,12 @@ export default function App() {
           <Text style={styles.sectionTitle}>
             <Text style={styles.step}>3</Text> 変換して保存
           </Text>
+          {isVideoSelected ? (
+            <>
+              <Text style={styles.fieldLabel}>形式</Text>
+              <Text style={styles.videoFormat}>MP4</Text>
+            </>
+          ) : <>
           <Text style={styles.fieldLabel}>形式</Text>
           <View style={styles.formatRow}>
             {(['jpeg', 'png', 'webp'] as const).map((value) => (
@@ -412,8 +453,11 @@ export default function App() {
               />
             ))}
           </View>
+          </>}
           <Text style={styles.notice}>
-            写真向けはJPEGがおすすめです。PNGは容量指定に届かない場合があります。
+            {isVideoSelected
+              ? '動画は端末内でMP4として圧縮します。長時間動画では、指定容量に収まらない場合があります。'
+              : '写真向けはJPEGがおすすめです。PNGは容量指定に届かない場合があります。'}
           </Text>
           <Pressable
             disabled={busy}
@@ -428,7 +472,9 @@ export default function App() {
               <ActivityIndicator color="#fff" />
             ) : (
               <Text style={styles.primaryButtonText}>
-                {picked.length > 1 ? `${picked.length}枚を一括変換する` : '変換する'}
+                {isVideoSelected
+                  ? '動画を圧縮する'
+                  : picked.length > 1 ? `${picked.length}枚を一括変換する` : '変換する'}
               </Text>
             )}
           </Pressable>
@@ -448,22 +494,28 @@ export default function App() {
               <View style={styles.resultGrid}>
                 {results.map((result, index) => (
                   <View key={`${result.uri}-${index}`} style={styles.resultCard}>
-                    <Image source={{ uri: result.uri }} style={styles.resultImage} />
+                    {result.kind === 'image' ? (
+                      <Image source={{ uri: result.uri }} style={styles.resultImage} />
+                    ) : (
+                      <View style={styles.videoResult}><Text style={styles.videoPreviewIcon}>🎬</Text></View>
+                    )}
                     <Text style={styles.resultValue}>
-                      {result.width} × {result.height}
+                      {result.kind === 'video'
+                        ? `${result.width} × ${result.height} ・ ${Math.round(result.duration)}秒`
+                        : `${result.width} × ${result.height}`}
                     </Text>
                     <Text style={styles.resultMeta}>{formatBytes(result.bytes)}</Text>
                   </View>
                 ))}
               </View>
               <Pressable onPress={saveAll} style={styles.primaryButton}>
-                <Text style={styles.primaryButtonText}>写真へ保存</Text>
+                <Text style={styles.primaryButtonText}>{isVideoSelected ? '動画を保存' : '写真へ保存'}</Text>
               </Pressable>
               <View style={styles.actionRow}>
                 <Pressable onPress={shareResults} style={styles.secondaryButton}>
                   <Text style={styles.secondaryButtonText}>共有</Text>
                 </Pressable>
-                {results.length === 1 ? (
+                {results.length === 1 && results[0]?.kind === 'image' ? (
                   <Pressable onPress={copyFirst} style={styles.secondaryButton}>
                     <Text style={styles.secondaryButtonText}>画像をコピー</Text>
                   </Pressable>
@@ -542,6 +594,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   previewImage: { width: '100%', height: '100%' },
+  videoPreview: { alignItems: 'center', gap: 6 },
+  videoPreviewIcon: { fontSize: 34 },
   previewEmpty: { color: COLORS.muted, fontSize: 13 },
   primaryButton: {
     minHeight: 48,
@@ -552,6 +606,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16
   },
   primaryButtonText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  pickButton: { flex: 1 },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.88 },
   disabled: { opacity: 0.55 },
   metaRow: { flexDirection: 'row', gap: 10 },
@@ -603,6 +658,18 @@ const styles = StyleSheet.create({
   check: { color: COLORS.accent, fontSize: 18 },
   checkLabel: { color: COLORS.muted, fontSize: 12 },
   formatRow: { flexDirection: 'row', gap: 8 },
+  videoFormat: {
+    color: COLORS.accent,
+    backgroundColor: COLORS.accentSoft,
+    borderColor: COLORS.accent,
+    borderWidth: 1,
+    borderRadius: 12,
+    fontSize: 12,
+    fontWeight: '800',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    textAlign: 'center'
+  },
   notice: { color: COLORS.muted, fontSize: 11, lineHeight: 17 },
   status: { borderRadius: 10, padding: 10, fontSize: 12, lineHeight: 17 },
   statusSuccess: { color: COLORS.success, backgroundColor: '#edf8f1' },
@@ -617,6 +684,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card
   },
   resultImage: { width: '100%', aspectRatio: 1, backgroundColor: '#f0f2f5' },
+  videoResult: {
+    width: '100%',
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#e9edfb'
+  },
   resultValue: { color: COLORS.text, fontSize: 10, fontWeight: '700', padding: 6, paddingBottom: 1 },
   resultMeta: { color: COLORS.muted, fontSize: 9, paddingHorizontal: 6, paddingBottom: 6 },
   actionRow: { flexDirection: 'row', gap: 8 },

@@ -5,6 +5,7 @@ import { zipSync } from 'fflate';
 import { OutputFormat, shrinkSize, Size } from './resize';
 
 export type ConvertedImage = {
+  kind: 'image';
   uri: string;
   width: number;
   height: number;
@@ -56,6 +57,7 @@ async function render(
   }
 
   return {
+    kind: 'image',
     uri: saved.uri,
     width: saved.width,
     height: saved.height,
@@ -132,7 +134,7 @@ function nextSmallerSize(size: Size, currentBytes: number, targetBytes: number):
   return smaller;
 }
 
-export async function createZip(results: ConvertedImage[]): Promise<string> {
+export async function createZip(results: Array<Pick<ConvertedImage, 'uri' | 'filename'>>): Promise<string> {
   const entries: Record<string, Uint8Array> = {};
   for (let index = 0; index < results.length; index += 1) {
     const result = results[index];

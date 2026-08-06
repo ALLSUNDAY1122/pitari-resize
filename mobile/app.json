@@ -3,6 +3,7 @@
     "name": "ぴたりサイズ",
     "slug": "pitari-resize",
     "version": "0.1.0",
+    "icon": "./assets/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
@@ -10,8 +11,8 @@
       "bundleIdentifier": "jp.allsunday.pitariresize",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSPhotoLibraryUsageDescription": "選んだ写真を端末内でリサイズするために使用します。",
-        "NSPhotoLibraryAddUsageDescription": "リサイズした画像を写真ライブラリへ保存するために使用します。"
+        "NSPhotoLibraryUsageDescription": "選んだ写真や動画を端末内でリサイズ・圧縮するために使用します。",
+        "NSPhotoLibraryAddUsageDescription": "リサイズ・圧縮した写真や動画をライブラリへ保存するために使用します。"
       }
     },
     "android": {
@@ -21,14 +22,16 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
-        "android.permission.READ_MEDIA_IMAGES"
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO"
       ]
     },
     "plugins": [
+      "react-native-compressor",
       [
         "expo-image-picker",
         {
-          "photosPermission": "選んだ写真を端末内でリサイズするために使用します。",
+          "photosPermission": "選んだ写真や動画を端末内でリサイズ・圧縮するために使用します。",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -36,8 +39,8 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "選んだ写真を端末内でリサイズするために使用します。",
-          "savePhotosPermission": "リサイズした画像を写真ライブラリへ保存するために使用します。",
+          "photosPermission": "選んだ写真や動画を端末内でリサイズ・圧縮するために使用します。",
+          "savePhotosPermission": "リサイズ・圧縮した写真や動画をライブラリへ保存するために使用します。",
           "granularPermissions": [
             "photo"
           ]
