@@ -145,7 +145,7 @@ export default function App() {
       try {
         if (Platform.OS === 'ios') {
           const verification = await verifyPurchase({ apple: { sku: PRO_PRODUCT_ID } });
-          if (!verification.isValid) {
+          if (!('isValid' in verification) || !verification.isValid) {
             throw new Error('購入情報を検証できませんでした。');
           }
         }
