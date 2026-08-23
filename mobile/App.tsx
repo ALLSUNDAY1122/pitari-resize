@@ -31,6 +31,7 @@ import {
   PRESETS,
   ResizeMode
 } from './src/resize';
+import { suggestedVideoTargetKB, targetLabel, VIDEO_TARGETS } from './src/videoTargets';
 
 const COLORS = {
   accent: '#3454d1',
@@ -45,7 +46,6 @@ const COLORS = {
 };
 
 const TARGETS = [500, 1000, 2000, 5000];
-const VIDEO_TARGETS = [1000, 2000, 5000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000];
 const PRO_PRODUCT_ID = 'jp.allsunday.pitariresize.pro.lifetime';
 const PRO_FALLBACK_PRICE = '¥800';
 
@@ -59,18 +59,6 @@ type PickedMedia = {
   filename: string;
   bytes: number;
 };
-
-function suggestedVideoTargetKB(sourceBytes: number): number {
-  if (sourceBytes <= 0) return 100_000;
-  const halfSourceKB = sourceBytes / 1024 / 2;
-  return VIDEO_TARGETS.filter((value) => value <= halfSourceKB).at(-1) ?? VIDEO_TARGETS[0]!;
-}
-
-function targetLabel(valueKB: number): string {
-  if (valueKB >= 1_000_000) return `${valueKB / 1_000_000}GB以下`;
-  if (valueKB >= 1000) return `${valueKB / 1000}MB以下`;
-  return `${valueKB}KB以下`;
-}
 
 function ChoiceButton({
   active,
@@ -136,7 +124,7 @@ export default function App() {
   const [keepRatio, setKeepRatio] = useState(true);
   const [format, setFormat] = useState<OutputFormat>('jpeg');
   const [results, setResults] = useState<Array<ConvertedImage | ConvertedVideo>>([]);
-  const [status, setStatus] = useState('写真を選択してください。');
+  const [status, setStatus] = useState('写真または動画を選択してください。');
   const [busy, setBusy] = useState(false);
   const [isPro, setIsPro] = useState(false);
   const [purchaseBusy, setPurchaseBusy] = useState(false);
@@ -205,7 +193,7 @@ export default function App() {
     setCustomHeight('1200');
     setKeepRatio(true);
     setFormat('jpeg');
-    setStatus('写真を選択してください。');
+    setStatus('写真または動画を選択してください。');
   };
 
   const pickMedia = async (kind: MediaKind) => {
@@ -310,11 +298,15 @@ export default function App() {
         });
       }
       setResults(completed);
-      setStatus(
-        completed.length === 1
-          ? `${completed[0]?.kind === 'video' ? '動画圧縮' : '変換'}が完了しました。写真へ保存できます。`
-          : `${completed.length}件の変換が完了しました。`
-      );
+      if (completed.length === 1) {
+        setStatus(
+          completed[0]?.kind === 'video'
+            ? '動画圧縮が完了しました。動画を保存できます。'
+            : '変換が完了しました。写真へ保存できます。'
+        );
+      } else {
+        setStatus(`${completed.length}件の変換が完了しました。`);
+      }
     } catch (error) {
       setStatus(`変換に失敗しました。${error instanceof Error ? error.message : ''}`);
     } finally {
@@ -326,7 +318,7 @@ export default function App() {
     if (!results.length) return;
     const permission = await requestPermissionsAsync(true, ['photo']);
     if (permission.status !== 'granted') {
-      Alert.alert('保存できません', '写真への追加を許可してください。');
+      Alert.alert('保存できません', '写真アプリへの追加を許可してください。');
       return;
     }
     setBusy(true);
@@ -334,7 +326,7 @@ export default function App() {
       for (const result of results) {
         await MediaAsset.create(result.uri);
       }
-      setStatus(`${results.length}件を写真へ保存しました。`);
+      setStatus(`${results.length}件を写真アプリへ保存しました。`);
     } catch (error) {
       setStatus(`保存に失敗しました。${error instanceof Error ? error.message : ''}`);
     } finally {
@@ -419,8 +411,8 @@ export default function App() {
           </View>
           <View style={styles.headerCopy}>
             <Text style={styles.title}>ぴたりサイズ</Text>
-            <Text style={styles.subtitle}>用途を選ぶだけの画像リサイズ</Text>
-            <Text style={styles.badge}>ネイティブ試作 v0.1.0</Text>
+            <Text style={styles.subtitle}>画像・動画をかんたんサイズ調整</Text>
+            <Text style={styles.badge}>端末内で処理</Text>
           </View>
           <Pressable onPress={reset} style={({ pressed }) => [styles.reset, pressed && styles.pressed]}>
             <Text style={styles.resetText}>↻ リセット</Text>
