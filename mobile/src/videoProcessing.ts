@@ -56,6 +56,23 @@ export async function compressVideo(
   const localUri = await getRealPath(sourceUri, 'video');
   const sourceMetadata = (await getVideoMetaData(localUri)) as VideoMetadata;
   const duration = Math.max(sourceMetadata.duration ?? 1, 1);
+  const sourceBytes = new File(localUri).size ?? 0;
+
+  // A capacity target means "at or below this size". Re-encoding a source that
+  // already satisfies the target can make it larger or needlessly lower quality.
+  if (targetBytes && sourceBytes > 0 && sourceBytes <= targetBytes) {
+    onProgress?.(1);
+    return {
+      kind: 'video',
+      uri: localUri,
+      bytes: sourceBytes,
+      width: sourceMetadata.width ?? 0,
+      height: sourceMetadata.height ?? 0,
+      duration,
+      filename: `${filename.replace(/\.[^.]+$/, '')}_pitari.mp4`
+    };
+  }
+
   let maxSize = maxDimensionForTarget(targetBytes);
   let bitrate = targetBytes ? targetBitrate(targetBytes, duration) : 1_500_000;
   let lastProgress = 0;

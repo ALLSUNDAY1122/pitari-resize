@@ -45,7 +45,7 @@ const COLORS = {
 };
 
 const TARGETS = [500, 1000, 2000, 5000];
-const VIDEO_TARGETS = [500, 1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000];
+const VIDEO_TARGETS = [1000, 2000, 5000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000];
 const PRO_PRODUCT_ID = 'jp.allsunday.pitariresize.pro.lifetime';
 const PRO_FALLBACK_PRICE = '¥800';
 
@@ -59,6 +59,18 @@ type PickedMedia = {
   filename: string;
   bytes: number;
 };
+
+function suggestedVideoTargetKB(sourceBytes: number): number {
+  if (sourceBytes <= 0) return 100_000;
+  const halfSourceKB = sourceBytes / 1024 / 2;
+  return VIDEO_TARGETS.filter((value) => value <= halfSourceKB).at(-1) ?? VIDEO_TARGETS[0]!;
+}
+
+function targetLabel(valueKB: number): string {
+  if (valueKB >= 1_000_000) return `${valueKB / 1_000_000}GB以下`;
+  if (valueKB >= 1000) return `${valueKB / 1000}MB以下`;
+  return `${valueKB}KB以下`;
+}
 
 function ChoiceButton({
   active,
@@ -180,7 +192,8 @@ export default function App() {
     () => PRESETS.find((item) => item.id === presetId) ?? PRESETS[0],
     [presetId]
   );
-  const isVideoSelected = picked[0]?.kind === 'video';
+  const selectedKind = picked[0]?.kind;
+  const isVideoSelected = selectedKind === 'video';
 
   const reset = () => {
     setPicked([]);
@@ -218,7 +231,7 @@ export default function App() {
         uri: asset.uri,
         width: asset.width,
         height: asset.height,
-        filename: asset.fileName ?? `image_${index + 1}`,
+        filename: asset.fileName ?? `${kind}_${index + 1}`,
         bytes: asset.fileSize ?? 0
       }));
       if (kind === 'image' && selected.length > 1 && !isPro) {
@@ -228,9 +241,10 @@ export default function App() {
       setPicked(selected);
       setResults([]);
       setMode(kind === 'video' ? 'capacity' : 'use');
+      setTargetKB(kind === 'video' ? suggestedVideoTargetKB(selected[0]?.bytes ?? 0) : 500);
       setStatus(
         kind === 'video'
-          ? '動画を選択しました。容量を選んで圧縮してください。'
+          ? '動画を選択しました。元容量に合わせて圧縮容量を仮設定しました。必要なら変更してください。'
           : `${selected.length}枚を選択しました。仕上がりを選んでください。`
       );
     } catch (error) {
@@ -458,16 +472,34 @@ export default function App() {
           </View>
           <View style={styles.actionRow}>
             <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedKind === 'image' }}
               onPress={() => pickMedia('image')}
-              style={({ pressed }) => [styles.primaryButton, styles.pickButton, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.secondaryButton,
+                styles.pickButton,
+                selectedKind === 'image' && styles.mediaPickButtonActive,
+                pressed && styles.pressed
+              ]}
             >
-              <Text style={styles.primaryButtonText}>写真を選ぶ</Text>
+              <Text style={[styles.secondaryButtonText, selectedKind === 'image' && styles.mediaPickButtonTextActive]}>
+                {selectedKind === 'image' ? '✓ 写真を選択済み' : '写真を選ぶ'}
+              </Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedKind === 'video' }}
               onPress={() => pickMedia('video')}
-              style={({ pressed }) => [styles.secondaryButton, styles.pickButton, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.secondaryButton,
+                styles.pickButton,
+                selectedKind === 'video' && styles.mediaPickButtonActive,
+                pressed && styles.pressed
+              ]}
             >
-              <Text style={styles.secondaryButtonText}>動画を選ぶ</Text>
+              <Text style={[styles.secondaryButtonText, selectedKind === 'video' && styles.mediaPickButtonTextActive]}>
+                {selectedKind === 'video' ? '✓ 動画を選択済み' : '動画を選ぶ'}
+              </Text>
             </Pressable>
           </View>
           <View style={styles.metaRow}>
@@ -534,7 +566,7 @@ export default function App() {
                 <ChoiceButton
                   active={targetKB === value}
                   key={value}
-                  label={value >= 1000 ? `${value / 1000}MB以下` : `${value}KB以下`}
+                  label={targetLabel(value)}
                   onPress={() => setTargetKB(value)}
                 />
               ))}
@@ -585,7 +617,7 @@ export default function App() {
           </>}
           <Text style={styles.notice}>
             {isVideoSelected
-              ? '動画は端末内でMP4として圧縮します。出力容量は最大100MBまで指定できます。元動画の容量にアプリ側の上限はありませんが、端末の空き容量を確保してください。'
+              ? '動画は端末内でMP4として圧縮します。1MB〜1GBから指定できます。選択時は元容量のおおむね半分に近い容量を自動選択し、必要なら変更できます。'
               : '写真向けはJPEGがおすすめです。PNGは容量指定に届かない場合があります。'}
           </Text>
           <Pressable
@@ -763,6 +795,8 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: { color: '#fff', fontSize: 15, fontWeight: '800' },
   pickButton: { flex: 1 },
+  mediaPickButtonActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
+  mediaPickButtonTextActive: { color: '#fff', fontWeight: '800' },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.88 },
   disabled: { opacity: 0.55 },
   metaRow: { flexDirection: 'row', gap: 10 },
