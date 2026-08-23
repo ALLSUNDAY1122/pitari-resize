@@ -10,6 +10,7 @@ import {
   Alert,
   Image,
   KeyboardTypeOptions,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -47,7 +48,6 @@ const COLORS = {
 
 const TARGETS = [500, 1000, 2000, 5000];
 const PRO_PRODUCT_ID = 'jp.allsunday.pitariresize.pro.lifetime';
-const PRO_FALLBACK_PRICE = '¥800';
 
 type MediaKind = 'image' | 'video';
 
@@ -137,17 +137,24 @@ export default function App() {
     getAvailablePurchases,
     requestPurchase,
     restorePurchases,
-    finishTransaction
+    finishTransaction,
+    verifyPurchase
   } = useIAP({
     onPurchaseSuccess: async (purchase) => {
       if (purchase.productId !== PRO_PRODUCT_ID) return;
       try {
+        if (Platform.OS === 'ios') {
+          const verification = await verifyPurchase({ apple: { sku: PRO_PRODUCT_ID } });
+          if (!verification.isValid) {
+            throw new Error('購入情報を検証できませんでした。');
+          }
+        }
         await finishTransaction({ purchase, isConsumable: false });
         setIsPro(true);
         setStatus('Proを有効にしました。すべての機能をご利用いただけます。');
         Alert.alert('購入完了', 'ぴたりサイズ Pro を有効にしました。');
       } catch (error) {
-        setStatus(`購入の確定に失敗しました。${error instanceof Error ? error.message : ''}`);
+        setStatus(`購入の検証または確定に失敗しました。${error instanceof Error ? error.message : ''}`);
       } finally {
         setPurchaseBusy(false);
       }
@@ -162,7 +169,7 @@ export default function App() {
   });
 
   const proProduct = products.find((product) => product.id === PRO_PRODUCT_ID);
-  const proPrice = proProduct?.displayPrice ?? PRO_FALLBACK_PRICE;
+  const proPrice = proProduct?.displayPrice;
 
   useEffect(() => {
     if (!storeConnected) return;
@@ -425,7 +432,7 @@ export default function App() {
               <Text style={styles.proTitle}>ぴたりサイズ Pro</Text>
               <Text style={styles.proDescription}>動画圧縮・複数枚の一括変換をずっと使える買い切り版</Text>
             </View>
-            <Text style={styles.proPrice}>{proPrice}</Text>
+            <Text style={styles.proPrice}>{proPrice ?? '価格を取得中'}</Text>
           </View>
           {isPro ? (
             <Text style={styles.proUnlocked}>✓ Proをご利用中です</Text>
@@ -678,7 +685,7 @@ export default function App() {
           ) : null}
         </View>
 
-        <Text style={styles.footer}>ログイン・広告・外部送信なし</Text>
+        <Text style={styles.footer}>写真・動画は端末内で処理・外部アップロードなし</Text>
       </ScrollView>
     </SafeAreaView>
   );
