@@ -1,6 +1,6 @@
 # ぴたりサイズ 本番申請チェックリスト
 
-- [x] App Store ConnectにBuild 6を選択
+- [x] App Store ConnectにBuild 6を選択（旧ビルド。新build反映後に選び直す）
 - [x] App Reviewのサインイン不要を設定
 - [x] 公開HTTPSのプライバシーポリシーURL
 - [x] 公開HTTPSのサポートURL
@@ -9,9 +9,14 @@
 - [x] 無料価格の設定
 - [x] プライマリカテゴリ（写真／ビデオ）
 - [x] コンテンツ配信権の回答
+- [x] EAS validation → iOS production build → TestFlight upload workflowを追加
+- [ ] EAS full validation（typecheck / test / expo-doctor）PASS
+- [ ] 新iOS production build PASS
+- [ ] 新buildのTestFlight upload・processing完了
+- [ ] 新build TestFlight実機確認
 - [ ] 6.5インチ iPhone スクリーンショット
-- [ ] 概要・キーワード・著作権
+- [ ] 概要・キーワード・著作権の最終read-back
 - [ ] IAP（買い切り）の審査用スクリーンショットと提出設定
-- [ ] TestFlight実機確認
+- [ ] 新buildをApp Store本審査用に選択
 - [ ] Add for Review
 - [ ] Submit for Review
