@@ -49,7 +49,10 @@ main pushイベント:
 2. validation PASS時のみ EAS iOS production build
 3. build PASS時のみ EAS TestFlight jobでApp Store Connectへupload
 
-このためPR merge自体を品質PASSとは扱わない。mainへのmergeはGitHub Actionsから独立したEAS品質ゲートを起動するためのtransport stepであり、EAS validation/build/TestFlightの結果が最終Evidenceとなる。
+PR merge自体を品質PASSとは扱わない。mainへのmergeはGitHub Actionsから独立したEAS品質ゲートを起動するためのtransport stepであり、EAS validation/build/TestFlightの結果が最終Evidenceとなる。
+
+## 2026-08-29 transport gate
+ユーザー目標「4回目の次までにTestFlight新ビルド」を満たすため、PR #3をmainへtransport mergeしてEAS main-push workflowを起動する。これは品質PASS宣言ではない。EAS validationがFAILした場合はbuild/testflight jobsが実行されないため、品質ゲートは保持される。
 
 ## 現在の完了条件
 - EAS validation PASS
