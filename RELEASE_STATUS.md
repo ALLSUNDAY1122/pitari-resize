@@ -1,41 +1,60 @@
 # ぴたりサイズ リリース状況
 
-最終確認日: 2026-08-23
+最終確認日: 2026-08-29
 
 ## 現在の状態
 
 - App Store Connect: iOS バージョン 1.0「提出準備中」
-- 選択済みビルド: 0.1.0 (Build 6)
-- TestFlight: Build 6 はEASから提出済み
-- 本審査: 未提出（6.5インチスクリーンショット待ち）
-- 2026-08-23: PR #2 を main へマージ。次回TestFlightビルド待ち
+- 現在のTestFlight: 0.1.0 (Build 6)
+- Build 6 はEASから提出済みだが、2026-08-23以降の動画UX・課金監査修正は未反映
+- PR #3: `fix/loop-engineering-video-ux`
+- GitHub Actions run #15〜#18: hosted runner割当前FAIL（runner_id=0 / steps=[] / logなし）
+- 2026-08-29: GitHub Actions経路をM07 NO-PROGRESSで打ち切り、EAS Workflowsへ品質・配布ゲートを移行
 
-## 2026-08-23 実機フィードバック対応
+## PR #3 反映内容
 
-- 動画選択後も「動画を選ぶ」ボタンが未選択色のままになる問題を修正
-  - 未選択時は写真・動画とも中立色
-  - 選択後は対象ボタンを青背景＋「✓ 選択済み」表示
-- 動画容量上限を長尺動画向けに拡張
-  - 1MB / 2MB / 5MB / 10MB / 25MB / 50MB / 100MB / 250MB / 500MB / 1GB
+- 動画選択後の選択状態を青背景＋「✓ 動画を選択済み」で明示
+- 動画容量プリセットを 1MB / 2MB / 5MB / 10MB / 25MB / 50MB / 100MB / 250MB / 500MB / 1GB に拡張
 - 動画選択時は元容量のおおむね半分に近いプリセットを初期選択
-- 元動画が指定上限以下の場合は不要な再エンコードを行わない
-- TestFlight Build 6 には上記修正は未反映。次回ビルドで実機再確認する
+- 元動画が指定上限以下なら不要な再エンコードを回避
+- 動画完了・保存時の写真専用誤文言を修正
+- 公開候補画面の「ネイティブ試作」表記を撤去し、画像・動画対応を明確化
+- Pro価格のコード内 `¥800` fallbackを撤去しStoreKit `displayPrice` のみ表示
+- iOS購入成功時は expo-iap `verifyPurchase` 成功後のみ transaction確定・Pro権利付与
+- Privacy文言を写真・動画データの外部アップロード有無に限定
+
+## 2026-08-29 EASリリースゲート
+
+`mobile/.eas/workflows/release-ios.yml` を追加。
+
+PRでは:
+1. `pnpm typecheck`
+2. `pnpm test`
+3. `pnpm doctor`
+
+main pushでは上記PASS後に:
+4. EAS iOS production build
+5. EAS TestFlight jobでApp Store Connectへupload
+
+PR merge自体は品質PASSとみなさない。EAS validation/build/TestFlightの結果を次の正本Evidenceとする。
 
 ## Apple側で確認された未完了項目
 
-- 6.5インチ iPhone スクリーンショット
+- 新TestFlight buildの生成・処理完了
+- 新build実機で動画選択状態、1MB〜1GB容量、長尺動画圧縮、Pro価格・購入復元を確認
+- 6.5インチ iPhone スクリーンショット（本審査時）
+- IAP審査用スクリーンショットと提出設定（本審査時）
 
 ## 完了した申請項目
 
-- プライバシーポリシーURLを設定し、アプリプライバシー回答（データ収集なし）を公開
+- プライバシーポリシーURL
+- アプリプライバシー回答
 - 年齢制限指定 4+
 - プライマリカテゴリ 写真／ビデオ
-- コンテンツ配信権（サードパーティ製コンテンツなし）
+- コンテンツ配信権
 - アプリ価格 無料
-- 概要、キーワード、著作権、サポートURL
+- サポートURL
 
-## 注意
+## 次工程
 
-Build 6 は現在の main より古いビルドです。次回ビルド後は、動画選択状態、長尺動画向け容量プリセット、圧縮結果をTestFlight実機で確認し、そのビルドを本審査用に選び直します。
-
-CI PR run #12 はジョブ開始前に約3秒で失敗し、step/logが生成されていません。コードテスト失敗とは判定できないため、次回ビルド前に typecheck / test / expo-doctor を再実行します。
+PR #3をmainへmergeしてEAS workflowを発火。validation FAILなら修正ループ、PASSなら自動でiOS production build→TestFlightへ進める。

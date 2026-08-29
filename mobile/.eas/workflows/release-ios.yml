@@ -1,0 +1,53 @@
+name: Pitari iOS validation and TestFlight
+
+on:
+  pull_request:
+    branches: ['main']
+  push:
+    branches: ['main']
+
+concurrency:
+  cancel_in_progress: true
+  group: ${{ workflow.filename }}-${{ github.ref }}
+
+defaults:
+  tools:
+    node: '24'
+    pnpm: '11.9.0'
+
+jobs:
+  validate:
+    name: Validate mobile
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: TypeScript
+        run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test
+      - name: Expo doctor
+        run: pnpm doctor
+
+  build_ios:
+    name: Build iOS production
+    needs: [validate]
+    if: ${{ github.ref_name == 'main' }}
+    type: build
+    params:
+      platform: ios
+      profile: production
+      message: 'TestFlight: video selection and long-video compression fixes'
+
+  testflight:
+    name: Upload to TestFlight
+    needs: [build_ios]
+    if: ${{ github.ref_name == 'main' }}
+    type: testflight
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
+      changelog: |
+        - 動画選択済み状態を明確化
+        - 長尺動画向け容量指定を1MB〜1GBへ拡張
+        - 動画容量の初期値を元ファイル容量に連動
+        - 課金表示・購入検証フローを再監査
