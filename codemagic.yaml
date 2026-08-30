@@ -1,0 +1,34 @@
+workflows:
+  pitari_testflight:
+    name: Pitari validation and EAS TestFlight
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      node: 22.13.1
+    scripts:
+      - name: Install dependencies
+        script: |
+          cd mobile
+          corepack enable
+          corepack prepare pnpm@11.9.0 --activate
+          pnpm install --frozen-lockfile
+      - name: TypeScript
+        script: |
+          cd mobile
+          pnpm typecheck
+      - name: Unit tests
+        script: |
+          cd mobile
+          pnpm test
+      - name: Expo doctor
+        script: |
+          cd mobile
+          pnpm doctor
+      - name: Start EAS iOS production build and TestFlight submit
+        script: |
+          set -euo pipefail
+          test -n "${EXPO_TOKEN:-}"
+          npm install -g eas-cli@23.0.0
+          cd mobile
+          eas whoami
+          eas build --platform ios --profile production --auto-submit --non-interactive --no-wait
