@@ -69,9 +69,17 @@ PR #4 (`fix/eas-manual-dispatch-20260830`) changes the EAS workflow so:
 - PR event => validation only
 - manual/push event => validation PASS then iOS production build then TestFlight
 
-PR #4 remains unmerged until executable EAS evidence is obtained.
+## M07 method change B — Codemagic transport
 
-## Required one-time external account gate
+Because Expo GitHub App linkage is an external Owner/Admin gate, a second transport path was prepared in root `codemagic.yaml`.
+
+- main push auto-trigger is explicitly configured.
+- Codemagic runs `pnpm install --frozen-lockfile` → `pnpm typecheck` → `pnpm test` → `pnpm doctor`.
+- Only after those commands pass does it run `eas build --platform ios --profile production --auto-submit --non-interactive --no-wait`.
+- This path still requires an existing Codemagic repository webhook/project and `EXPO_TOKEN` environment variable. Their presence is not assumed until observed.
+- PR #4 merge is therefore treated only as a transport activation step, not as quality PASS.
+
+## Required one-time external account gate for direct EAS GitHub workflows
 
 An Expo Owner/Admin must:
 
@@ -82,11 +90,13 @@ An Expo Owner/Admin must:
 
 After that, rerun the prepared REST dispatch and continue `validation -> build -> TestFlight -> real-device UI/IAP verification`.
 
-## Gate status
+## Gate status before PR #4 transport merge
 
 - source/UI/billing fixes: merged in main
 - targeted local logic/type validation: prior PASS
-- EAS executable validation: BLOCKED by Expo↔GitHub account linkage
+- GitHub Actions executable validation: BLOCKED before runner allocation
+- direct EAS executable validation: BLOCKED by Expo↔GitHub account linkage
+- Codemagic alternative: CONFIGURED for main push; actual connection/token state awaiting observed run
 - new iOS production build: NOT STARTED
 - new TestFlight upload: NOT STARTED
 - release complete: NO
