@@ -8,9 +8,9 @@
 - 現在のTestFlight: 0.1.0 (Build 6)
 - Build 6 はEASから提出済みだが、2026-08-23以降の動画UX・課金監査修正は未反映
 - PR #3: 2026-08-29 mainへmerge済み（merge commit `6c933d369448351da05044cbce3c7578dec7e7b0`）
+- PR #4: 2026-08-30 mainへmerge済み（merge commit `db13c80e3c9dd6dbad8a3465b8919cc97fea6a23`）。root `codemagic.yaml` と外部CI transportを追加
 - GitHub Actions run #15〜#18: hosted runner割当前FAIL（runner_id=0 / steps=[] / logなし）
-- 2026-08-29: GitHub Actions経路をM07 NO-PROGRESSで打ち切り、EAS Workflowsへ品質・配布ゲートを移行
-- PR #4: `fix/eas-manual-dispatch-20260830`。EAS手動dispatchでもvalidation後にiOS build→TestFlightへ進める条件修正を保持。Evidence PASSまで未merge。
+- 新しいiOS production build / TestFlight uploadは未成立
 
 ## PR #3 反映内容
 
@@ -24,44 +24,57 @@
 - iOS購入成功時は expo-iap `verifyPurchase` 成功後のみ transaction確定・Pro権利付与
 - Privacy文言を写真・動画データの外部アップロード有無に限定
 
-## 2026-08-30 EAS品質ループ
+## 2026-08-30 品質・TestFlight transport ループ
 
-`mobile/.eas/workflows/release-ios.yml` のvalidationは:
+### EAS Workflows
+
+`mobile/.eas/workflows/release-ios.yml` は validation → iOS build → TestFlight の直列ゲートを保持。
+
+validation:
 1. `pnpm typecheck`
 2. `pnpm test`
 3. `pnpm doctor`
 
-validation PASS後に:
+PASS後のみ:
 4. EAS iOS production build
-5. EAS TestFlight jobでApp Store Connectへupload
+5. TestFlight upload
 
-PR merge自体は品質PASSとみなさない。EAS validation/build/TestFlightの結果を正本Evidenceとする。
+実行結果:
+- CLI Gateway: `eas workflow:validate` PASS
+- `eas workflow:run --ref main`: `git rev-parse main` exit 128。仮作業ディレクトリが実Git repoでなく起動前FAIL
+- 公式EAS REST dispatch: HTTP 404 `GITHUB_NOT_FOUND_ERROR` / `No repository found for appId d7480022-0db3-48dd-906e-43a12438ecdb.`
+- Expo read-only再確認（2026-08-30 13時台）でも `githubAppInstallations=[]`, `githubRepository=null`, `githubRepositorySettings=null`
 
-### 今回のFAILと根因
+根因: Expo GitHub App installationがExpo account `allsunday1122` に未連携で、EAS ProjectとGitHub repositoryが未接続。
 
-- 共有CLI Gateway: workflow validateはPASSしたが `eas workflow:run ... --ref main` が `git rev-parse main` exit 128。仮作業ディレクトリが実Git repositoryではないため起動前FAIL。
-- 公式EAS Workflows REST `POST /v2/workflows/dispatch`: HTTP 404 `GITHUB_NOT_FOUND_ERROR` / `No repository found for appId d7480022-0db3-48dd-906e-43a12438ecdb.`
-- Expo GraphQL read-only確認:
-  - account `allsunday1122` の `githubAppInstallations=[]`
-  - app `@allsunday1122/pitari-resize` の `githubRepository=null`
-  - `githubRepositorySettings=null`
-- GitHub側対象repository:
-  - repository ID `1316099666`
-  - node ID `R_kgDOTnIWUg`
-  - default branch `main`
-  - source rootはrepository直下ではなく `mobile/`
+### Codemagic fallback
 
-結論: EAS workflow YAMLやEXPO_TOKEN認証ではなく、ExpoアカウントにExpo GitHub App installationが未連携で、EAS ProjectとGitHub repositoryが未接続なのが実行阻害の根因。
+M07により別経路へ変更。
 
-### 次の解除条件
+- Codemagic Applications API `POST /apps` で `pitari-resize` 登録成功
+- Codemagic App ID: `6a93ad380956fdbda3265117`
+- Builds APIで workflow `pitari_testflight` を起動しBuild ID `6a93adc0df6538e22226c2d3` を取得
+- しかしBuildは `started_at=null`, `commit=null`, `branch=null` のまま即時 `failed`
+
+判定: Codemagicもprivate GitHub repositoryをcloneする権限が未接続で、validation step開始前にFAIL。コード/test FAILではない。
+
+### 暗号化ソース搬送 fallback
+
+GitHub App連携を不要にするため、公開鍵で暗号化したsource tarを共有Runnerへ一時搬送し、そこで validation→EAS auto-submit を行うbridgeを準備。private sourceを平文で公開しない設計。
+
+ただし現時点で正しいmain source一式の暗号化搬送完了Evidenceは成立していないため、新build開始とは扱わない。
+
+## 現在の唯一の確実な解除経路
 
 Expo Owner/Adminで一度だけ以下を完了する:
-1. Expo GitHub AppをGitHubアカウントへInstall/Authorize
+1. Expo GitHub AppをGitHubアカウント `ALLSUNDAY1122` へInstall/Authorize
 2. Expo account `allsunday1122` にinstallationをLink
 3. EAS Project `pitari-resize` に `ALLSUNDAY1122/pitari-resize` をConnect
 4. Base directoryを `mobile` に設定
 
-接続後はREST dispatchを再実行し、validation→iOS production build→TestFlightをEvidenceとして確認する。PR #4はそれまでmergeしない。
+この4点が成立すれば、準備済みEAS workflow/REST dispatchで `validation → iOS production build → TestFlight` を直ちに再開できる。
+
+Codemagicを使う場合は、Codemagic CI/CD GitHub Appを `ALLSUNDAY1122/pitari-resize` に許可するか、private repository用SSH/PAT接続が別途必要。
 
 ## Apple側で確認された未完了項目
 
@@ -82,4 +95,4 @@ Expo Owner/Adminで一度だけ以下を完了する:
 
 ## 次工程
 
-Expo↔GitHubの一度きりのOwner/Admin連携を完了後、PR #4 branchをEAS REST dispatch。validation FAILなら修正ループ、PASSならiOS production build→TestFlightへ進める。
+アカウント所有者の一度きりのGitHub App認可後、EAS REST dispatchを再実行。validation FAILならコード修正ループ、PASSならiOS production build→TestFlight auto-submitへ進む。
