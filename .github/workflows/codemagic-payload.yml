@@ -1,0 +1,67 @@
+name: Pitari Codemagic Encrypted Payload
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - release/codemagic-payload-command.json
+
+permissions:
+  contents: read
+
+tasks: {}
+
+jobs:
+  payload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build encrypted source payload
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import base64,json
+          from pathlib import Path
+          cmd=json.loads(Path('release/codemagic-payload-command.json').read_text())
+          Path('/tmp/pitari-public.pem').write_bytes(base64.b64decode(cmd['public_key_b64']))
+          Path('/tmp/pitari-build-id').write_text(cmd['build_id'])
+          PY
+          rm -rf /tmp/pitari-app /tmp/pitari-payload
+          mkdir -p /tmp/pitari-app /tmp/pitari-payload
+          cp -a mobile/. /tmp/pitari-app/
+          rm -rf /tmp/pitari-app/node_modules /tmp/pitari-app/ios
+          tar -czf /tmp/pitari-source.tgz -C /tmp/pitari-app .
+          TAR_SHA=$(sha256sum /tmp/pitari-source.tgz | awk '{print $1}')
+          openssl rand 32 > /tmp/pitari-key.bin
+          openssl rand 16 > /tmp/pitari-iv.bin
+          KEYHEX=$(xxd -p -c 256 /tmp/pitari-key.bin)
+          IVHEX=$(xxd -p -c 256 /tmp/pitari-iv.bin)
+          openssl enc -aes-256-cbc -K "$KEYHEX" -iv "$IVHEX" -in /tmp/pitari-source.tgz -out /tmp/pitari-source.enc
+          cat /tmp/pitari-key.bin /tmp/pitari-iv.bin > /tmp/pitari-keyiv.bin
+          openssl pkeyutl -encrypt -pubin -inkey /tmp/pitari-public.pem -in /tmp/pitari-keyiv.bin -out /tmp/pitari-key.enc -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256
+          base64 -w0 /tmp/pitari-source.enc > /tmp/pitari-source.b64
+          base64 -w0 /tmp/pitari-key.enc > /tmp/pitari-payload/key.b64
+          split -b 450000 -d -a 2 /tmp/pitari-source.b64 /tmp/pitari-payload/source.part
+          PART_COUNT=$(find /tmp/pitari-payload -maxdepth 1 -name 'source.part*' | wc -l | tr -d ' ')
+          BUILD_ID=$(cat /tmp/pitari-build-id)
+          python - <<PY
+          import json
+          from pathlib import Path
+          Path('/tmp/pitari-payload/ready.json').write_text(json.dumps({
+            'ready': True,
+            'build_id': '$BUILD_ID',
+            'part_count': int('$PART_COUNT'),
+            'tar_sha256': '$TAR_SHA'
+          }, indent=2) + '\n')
+          PY
+          echo "PITARI_BUILD_ID=$BUILD_ID"
+          echo "PITARI_PART_COUNT=$PART_COUNT"
+          echo "PITARI_TAR_SHA256=$TAR_SHA"
+      - name: Upload encrypted payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: pitari-codemagic-payload
+          path: /tmp/pitari-payload
+          if-no-files-found: error
+          retention-days: 1
