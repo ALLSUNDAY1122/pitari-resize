@@ -1,0 +1,92 @@
+name: Pitari Direct EAS TestFlight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - release/eas-direct-command.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pitari-direct-eas-testflight
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate and start EAS iOS production build
+        run: |
+          set -euo pipefail
+          RID=$(python -c "import json;print(json.load(open('release/eas-direct-command.json'))['request_id'])")
+          printf '%s' "$RID" >/tmp/pitari-rid
+          printf '%s' 'expo_token' >/tmp/pitari-stage
+          test -n "${EXPO_TOKEN:-}" || { printf '%s' 'EXPO_TOKEN_missing' >/tmp/pitari-error; exit 1; }
+          corepack enable
+          corepack prepare pnpm@11.9.0 --activate
+          cd mobile
+          printf '%s' 'pnpm_install' >/tmp/pitari-stage
+          pnpm install --frozen-lockfile || { printf '%s' 'pnpm_install_failed' >/tmp/pitari-error; exit 1; }
+          printf '%s' 'typecheck' >/tmp/pitari-stage
+          pnpm typecheck || { printf '%s' 'typecheck_failed' >/tmp/pitari-error; exit 1; }
+          printf '%s' 'test' >/tmp/pitari-stage
+          pnpm test || { printf '%s' 'test_failed' >/tmp/pitari-error; exit 1; }
+          printf '%s' 'doctor' >/tmp/pitari-stage
+          pnpm doctor || { printf '%s' 'doctor_failed' >/tmp/pitari-error; exit 1; }
+          printf '%s' 'eas_auth' >/tmp/pitari-stage
+          npx --yes eas-cli@23.0.0 whoami >/tmp/eas-whoami.txt 2>/tmp/eas-whoami.err || { printf '%s' 'eas_auth_failed' >/tmp/pitari-error; exit 1; }
+          printf '%s' 'eas_build_start' >/tmp/pitari-stage
+          npx --yes eas-cli@23.0.0 build --platform ios --profile production --auto-submit --non-interactive --no-wait --message 'Pitari TestFlight: video UX, long-video compression, StoreKit verification' >/tmp/eas-start.txt 2>/tmp/eas-start.err || { printf '%s' 'eas_build_start_failed' >/tmp/pitari-error; exit 1; }
+          sleep 4
+          printf '%s' 'eas_build_list' >/tmp/pitari-stage
+          npx --yes eas-cli@23.0.0 build:list --platform ios --limit 5 --json --non-interactive >/tmp/eas-builds.json 2>/tmp/eas-list.err || { printf '%s' 'eas_build_list_failed' >/tmp/pitari-error; exit 1; }
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          builds=json.loads(Path('/tmp/eas-builds.json').read_text())
+          out={
+            'validation':'PASS',
+            'stage':'eas_build_started',
+            'marketing_version':'1.0.0',
+            'auto_submit_requested':True,
+            'builds':[{k:b.get(k) for k in ('id','status','platform','appVersion','appBuildVersion','buildProfile','createdAt','updatedAt','gitCommitHash')} for b in builds[:5]]
+          }
+          Path('/tmp/pitari-result.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
+          PY
+          printf '%s' 'complete' >/tmp/pitari-stage
+      - name: Persist sanitized result
+        if: always()
+        run: |
+          set -euo pipefail
+          RID=$(cat /tmp/pitari-rid 2>/dev/null || python -c "import json;print(json.load(open('release/eas-direct-command.json'))['request_id'])")
+          if [ ! -f /tmp/pitari-result.json ]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          out={
+            'validation':'FAIL',
+            'failed_at':Path('/tmp/pitari-stage').read_text() if Path('/tmp/pitari-stage').exists() else 'bootstrap',
+            'error_class':Path('/tmp/pitari-error').read_text() if Path('/tmp/pitari-error').exists() else 'unclassified'
+          }
+          Path('/tmp/pitari-result.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
+          PY
+          fi
+          mkdir -p release/eas-direct-results
+          cp /tmp/pitari-result.json "release/eas-direct-results/${RID}.json"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "release/eas-direct-results/${RID}.json"
+          git commit -m "Persist Pitari direct EAS result ${RID}" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main
