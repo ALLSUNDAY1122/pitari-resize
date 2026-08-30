@@ -5,6 +5,7 @@ on:
     branches: ['main']
   push:
     branches: ['main']
+  workflow_dispatch:
 
 concurrency:
   cancel_in_progress: true
@@ -31,7 +32,7 @@ jobs:
   build_ios:
     name: Build iOS production
     needs: [validate]
-    if: ${{ github.ref_name == 'main' }}
+    if: ${{ github.event_name != 'pull_request' }}
     type: build
     params:
       platform: ios
@@ -41,7 +42,7 @@ jobs:
   testflight:
     name: Upload to TestFlight
     needs: [build_ios]
-    if: ${{ github.ref_name == 'main' }}
+    if: ${{ github.event_name != 'pull_request' }}
     type: testflight
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
