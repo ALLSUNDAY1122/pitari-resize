@@ -7,7 +7,7 @@ on:
       - release/codemagic-payload-command.json
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   payload:
@@ -49,6 +49,7 @@ jobs:
           Path('/tmp/pitari-payload/ready.json').write_text(json.dumps({
             'ready': True,
             'build_id': '$BUILD_ID',
+            'source_commit': '${GITHUB_SHA}',
             'part_count': int('$PART_COUNT'),
             'tar_sha256': '$TAR_SHA'
           }, indent=2) + '\n')
@@ -63,3 +64,16 @@ jobs:
           path: /tmp/pitari-payload
           if-no-files-found: error
           retention-days: 1
+      - name: Persist encrypted payload for handoff
+        run: |
+          set -euo pipefail
+          BUILD_ID=$(cat /tmp/pitari-build-id)
+          OUT="release/codemagic-payload-output/${BUILD_ID}"
+          rm -rf "$OUT"
+          mkdir -p "$OUT"
+          cp /tmp/pitari-payload/* "$OUT/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git commit -m "release: persist encrypted Pitari payload ${BUILD_ID}"
+          git push origin HEAD:main
