@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Build encrypted source payload
         run: |
           set -euo pipefail
@@ -36,11 +38,14 @@ jobs:
           KEYHEX=$(xxd -p -c 256 /tmp/pitari-key.bin)
           IVHEX=$(xxd -p -c 256 /tmp/pitari-iv.bin)
           openssl enc -aes-256-cbc -K "$KEYHEX" -iv "$IVHEX" -in /tmp/pitari-source.tgz -out /tmp/pitari-source.enc
+          SOURCE_ENC_SHA=$(sha256sum /tmp/pitari-source.enc | awk '{print $1}')
           cat /tmp/pitari-key.bin /tmp/pitari-iv.bin > /tmp/pitari-keyiv.bin
           openssl pkeyutl -encrypt -pubin -inkey /tmp/pitari-public.pem -in /tmp/pitari-keyiv.bin -out /tmp/pitari-key.enc -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256
+          KEY_ENC_SHA=$(sha256sum /tmp/pitari-key.enc | awk '{print $1}')
           base64 -w0 /tmp/pitari-source.enc > /tmp/pitari-source.b64
+          SOURCE_B64_SHA=$(sha256sum /tmp/pitari-source.b64 | awk '{print $1}')
           base64 -w0 /tmp/pitari-key.enc > /tmp/pitari-payload/key.b64
-          split -b 450000 -d -a 2 /tmp/pitari-source.b64 /tmp/pitari-payload/source.part
+          split -b 50000 -d -a 2 /tmp/pitari-source.b64 /tmp/pitari-payload/source.part
           PART_COUNT=$(find /tmp/pitari-payload -maxdepth 1 -name 'source.part*' | wc -l | tr -d ' ')
           BUILD_ID=$(cat /tmp/pitari-build-id)
           python - <<PY
@@ -50,8 +55,12 @@ jobs:
             'ready': True,
             'build_id': '$BUILD_ID',
             'source_commit': '${GITHUB_SHA}',
-            'part_count': int('$PART_COUNT'),
-            'tar_sha256': '$TAR_SHA'
+            'parts': int('$PART_COUNT'),
+            'source_b64_sha256': '$SOURCE_B64_SHA',
+            'key_enc_sha256': '$KEY_ENC_SHA',
+            'source_enc_sha256': '$SOURCE_ENC_SHA',
+            'source_tgz_sha256': '$TAR_SHA',
+            'temporary_icon': False
           }, indent=2) + '\n')
           PY
           echo "PITARI_BUILD_ID=$BUILD_ID"
@@ -60,7 +69,7 @@ jobs:
       - name: Upload encrypted payload
         uses: actions/upload-artifact@v4
         with:
-          name: pitari-codemagic-payload
+          name: pitari-eas-encrypted-payload
           path: /tmp/pitari-payload
           if-no-files-found: error
           retention-days: 1
@@ -76,4 +85,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$OUT"
           git commit -m "release: persist encrypted Pitari payload ${BUILD_ID}"
+          git pull --rebase origin main
           git push origin HEAD:main
