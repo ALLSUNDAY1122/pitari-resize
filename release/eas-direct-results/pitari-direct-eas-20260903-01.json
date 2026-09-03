@@ -1,0 +1,5 @@
+{
+  "validation": "FAIL",
+  "failed_at": "expo_token",
+  "error_class": "EXPO_TOKEN_missing"
+}
