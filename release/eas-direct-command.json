@@ -1,5 +1,6 @@
 {
-  "request_id": "pitari-direct-eas-20260830-2058",
+  "request_id": "pitari-direct-eas-20260903-01",
   "requested_source": "main",
+  "source_commit": "e178c3b3e8f5254174d6d3ab0691d87f1045c5a7",
   "marketing_version": "1.0.0"
 }
