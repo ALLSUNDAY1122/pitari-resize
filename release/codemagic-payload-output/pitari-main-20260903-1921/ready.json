@@ -1,0 +1,11 @@
+{
+  "ready": true,
+  "build_id": "pitari-main-20260903-1921",
+  "source_commit": "8c60f7184ba858c9d9cea1fdf185ab45dbdfc60c",
+  "parts": 49,
+  "source_b64_sha256": "8d6b68de52f3902bc176bb378ea08244ee399092e233124563fa6bf35da373d9",
+  "key_enc_sha256": "b7ed096ef079d7ad26261bec4c03904208aabe94a285002c56148d2de48381a4",
+  "source_enc_sha256": "3187d64abbdb6f8ded25c9d553cd499cfe6aca45ce9778678bb6a4cdea7fee21",
+  "source_tgz_sha256": "4addd0ff04950482ef9536b13f62de55d79a88afe674a107bcd082fdda7554ed",
+  "temporary_icon": false
+}
