@@ -1,0 +1,11 @@
+{
+  "ready": true,
+  "build_id": "pitari-artifact-20260903-1927",
+  "source_commit": "49cd10169aaa777197077002430b4a7bc2ff27ae",
+  "parts": 49,
+  "source_b64_sha256": "ad785b476ea83c30a0038b1f562c72cc549966a20b0523de03b5b3439e190e2d",
+  "key_enc_sha256": "1f05a667b81c550dd6a53b6828d4a98a438109e57346fb3eb60f826fdc7d6a5d",
+  "source_enc_sha256": "fa0c6fd8ef6f2a60fcb1091e7d0f1d9bd61aac13b7dc68bc1aa68668c918a1f3",
+  "source_tgz_sha256": "55bd9b1bcd0f3fc460da6281f367b22b04f8fbcc1cc1856439936c161d8bce4e",
+  "temporary_icon": false
+}
