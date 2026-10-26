@@ -1,6 +1,7 @@
 {
-  "request_id": "pitari-direct-eas-20260903-01",
+  "request_id": "pitari-jpy-video-testflight-20261026-01",
   "requested_source": "main",
-  "source_commit": "e178c3b3e8f5254174d6d3ab0691d87f1045c5a7",
-  "marketing_version": "1.0.0"
+  "source_commit": "0eeeaa22cd39bcaa68945f0ffad9bec3c6c27cb8",
+  "marketing_version": "1.0.0",
+  "reason": "JPY pricing and 744MB large video resilience"
 }
