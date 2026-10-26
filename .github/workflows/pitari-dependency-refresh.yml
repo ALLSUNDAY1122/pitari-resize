@@ -1,0 +1,45 @@
+name: Pitari SDK57 dependency refresh (one time)
+on:
+  push:
+    branches:
+      - fix/pitari-jpy-large-video-20261026
+    paths:
+      - .github/workflows/pitari-dependency-refresh.yml
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Update within Expo SDK 57 and regenerate lockfile
+        working-directory: mobile
+        env:
+          CI: '1'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec expo install --fix --pnpm
+          pnpm install --frozen-lockfile
+          pnpm typecheck
+          pnpm test
+          pnpm doctor
+      - name: Persist validated dependency versions
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add mobile/package.json mobile/pnpm-lock.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m 'chore(pitari): align Expo SDK 57 dependencies'
+            git push origin HEAD:fix/pitari-jpy-large-video-20261026
+          fi
