@@ -33,6 +33,7 @@ import {
   ResizeMode
 } from './src/resize';
 import { suggestedVideoTargetKB, targetLabel, VIDEO_TARGETS } from './src/videoTargets';
+import { japaneseStorePrice } from './src/storePrice';
 
 const COLORS = {
   accent: '#3454d1',
@@ -169,7 +170,7 @@ export default function App() {
   });
 
   const proProduct = products.find((product) => product.id === PRO_PRODUCT_ID);
-  const proPrice = proProduct?.displayPrice;
+  const proPriceState = japaneseStorePrice(proProduct);
 
   useEffect(() => {
     if (!storeConnected) return;
@@ -281,7 +282,8 @@ export default function App() {
             item.uri,
             item.filename,
             mode === 'capacity' ? targetKB * 1024 : undefined,
-            (progress) => setStatus(`動画を圧縮中… ${Math.round(progress * 100)}%`)
+            (progress) => setStatus(`動画を圧縮中… ${Math.round(progress * 100)}%（完了まで画面を開いたままにしてください）`),
+            item.bytes
           );
           completed.push(converted);
           continue;
@@ -376,6 +378,10 @@ export default function App() {
       Alert.alert('準備中', 'ストアの商品情報を読み込んでいます。少し待ってからもう一度お試しください。');
       return;
     }
+    if (!proPriceState.canPurchase) {
+      Alert.alert('日本円価格を確認できません', proPriceState.explanation ?? 'ストアの国・地域を確認してください。');
+      return;
+    }
     setPurchaseBusy(true);
     try {
       await requestPurchase({
@@ -432,16 +438,16 @@ export default function App() {
               <Text style={styles.proTitle}>ぴたりサイズ Pro</Text>
               <Text style={styles.proDescription}>動画圧縮・複数枚の一括変換をずっと使える買い切り版</Text>
             </View>
-            <Text style={styles.proPrice}>{proPrice ?? '価格を取得中'}</Text>
+            <Text style={styles.proPrice}>{proPriceState.label}</Text>
           </View>
           {isPro ? (
             <Text style={styles.proUnlocked}>✓ Proをご利用中です</Text>
           ) : (
             <>
               <Pressable
-                disabled={purchaseBusy || !storeConnected || !proProduct}
+                disabled={purchaseBusy || !storeConnected || !proProduct || !proPriceState.canPurchase}
                 onPress={purchasePro}
-                style={({ pressed }) => [styles.proButton, (purchaseBusy || !storeConnected || !proProduct) && styles.disabled, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.proButton, (purchaseBusy || !storeConnected || !proProduct || !proPriceState.canPurchase) && styles.disabled, pressed && styles.pressed]}
               >
                 {purchaseBusy ? <ActivityIndicator color="#1d2433" /> : <Text style={styles.proButtonText}>Proを購入する</Text>}
               </Pressable>
@@ -451,6 +457,7 @@ export default function App() {
             </>
           )}
           <Text style={styles.proLegal}>買い切り · 定期購入なし · 同じApple IDで購入を復元できます</Text>
+          {proPriceState.explanation ? <Text style={styles.proLegal}>{proPriceState.explanation}</Text> : null}
         </View>
 
         <View style={styles.card}>
@@ -616,7 +623,7 @@ export default function App() {
           </>}
           <Text style={styles.notice}>
             {isVideoSelected
-              ? '動画は端末内でMP4として圧縮します。1MB〜1GBから指定できます。選択時は元容量のおおむね半分に近い容量を自動選択し、必要なら変更できます。'
+              ? '動画は端末内でMP4に圧縮します。1MB〜1GBから指定できます。大容量動画では画質を調整しながら再試行します。圧縮中はアプリを開いたままにしてください。'
               : '写真向けはJPEGがおすすめです。PNGは容量指定に届かない場合があります。'}
           </Text>
           <Pressable

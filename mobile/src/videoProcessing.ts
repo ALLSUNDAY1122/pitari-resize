@@ -1,5 +1,6 @@
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import { getRealPath, getVideoMetaData, Video } from 'react-native-compressor';
+import { compressionPlan, minimumFreeDiskBytes } from './videoCompressionPlan';
 
 export type ConvertedVideo = {
   kind: 'video';
@@ -17,101 +18,131 @@ type VideoMetadata = {
   height?: number;
 };
 
-const MAX_COMPRESSION_ATTEMPTS = 4;
-
-function maxDimensionForTarget(targetBytes?: number): number {
-  if (!targetBytes || targetBytes >= 20 * 1024 * 1024) return 2160;
-  if (targetBytes >= 10 * 1024 * 1024) return 1440;
-  if (targetBytes >= 5 * 1024 * 1024) return 1080;
-  if (targetBytes >= 2 * 1024 * 1024) return 720;
-  return 480;
-}
-
-function overallProgress(attempt: number, progress: number): number {
-  // Reserve the final few percent for checking the generated file size and,
-  // when needed, retrying at a lower bitrate. This keeps the UI monotonic.
-  const ranges = [
-    [0, 0.8],
-    [0.8, 0.92],
-    [0.92, 0.98],
-    [0.98, 0.995]
-  ] as const;
-  const [start, end] = ranges[attempt] ?? ranges[MAX_COMPRESSION_ATTEMPTS - 1]!;
-  const normalized = Math.min(1, Math.max(0, progress));
+function progressInAttempt(attempt: number, fraction: number): number {
+  const spans = [[0, 0.74], [0.74, 0.9], [0.9, 0.99]] as const;
+  const [start, end] = spans[attempt] ?? spans[2]!;
+  const normalized = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
   return start + (end - start) * normalized;
 }
 
-function targetBitrate(targetBytes: number, durationSeconds: number): number {
-  const audioBitrate = 64_000;
-  const safetyMargin = 0.78;
-  return Math.max(50_000, Math.round(((targetBytes * 8) / durationSeconds - audioBitrate) * safetyMargin));
+function discardFailedOutput(uri: string | undefined, sourceUri: string, localUri: string): void {
+  // The library may return the original URI if it skipped compression; never delete it.
+  if (!uri || uri === sourceUri || uri === localUri) return;
+  try {
+    const output = new File(uri);
+    if (output.exists) output.delete();
+  } catch {
+    // The next encode can proceed even if the temporary file has already gone.
+  }
 }
 
 export async function compressVideo(
   sourceUri: string,
   filename: string,
   targetBytes?: number,
-  onProgress?: (progress: number) => void
+  onProgress?: (progress: number) => void,
+  sourceSizeHint?: number
 ): Promise<ConvertedVideo> {
-  const localUri = await getRealPath(sourceUri, 'video');
-  const sourceMetadata = (await getVideoMetaData(localUri)) as VideoMetadata;
-  const duration = Math.max(sourceMetadata.duration ?? 1, 1);
-  const sourceBytes = new File(localUri).size ?? 0;
+  let localUri: string;
+  try {
+    localUri = await getRealPath(sourceUri, 'video');
+  } catch {
+    throw new Error('動画ファイルを開けませんでした。iCloudから端末へ動画をダウンロードして、再度選択してください。');
+  }
 
-  // A capacity target means "at or below this size". Re-encoding a source that
-  // already satisfies the target can make it larger or needlessly lower quality.
+  let sourceMetadata: VideoMetadata;
+  try {
+    sourceMetadata = (await getVideoMetaData(localUri)) as VideoMetadata;
+  } catch {
+    throw new Error('動画の長さや形式を読み取れませんでした。端末に動画を保存してから再度選択してください。');
+  }
+  const duration = Math.max(sourceMetadata.duration ?? 1, 1);
+  let actualSize = 0;
+  try { actualSize = new File(localUri).size ?? 0; } catch { /* Some iOS assets do not expose file size. */ }
+  const sourceBytes = actualSize || sourceSizeHint || 0;
+  const outputName = `${filename.replace(/\.[^.]+$/, '')}_pitari.mp4`;
+
   if (targetBytes && sourceBytes > 0 && sourceBytes <= targetBytes) {
     onProgress?.(1);
     return {
-      kind: 'video',
-      uri: localUri,
-      bytes: sourceBytes,
+      kind: 'video', uri: localUri, bytes: sourceBytes,
       width: sourceMetadata.width ?? 0,
       height: sourceMetadata.height ?? 0,
       duration,
-      filename: `${filename.replace(/\.[^.]+$/, '')}_pitari.mp4`
+      filename: outputName
     };
   }
 
-  let maxSize = maxDimensionForTarget(targetBytes);
-  let bitrate = targetBytes ? targetBitrate(targetBytes, duration) : 1_500_000;
-  let lastProgress = 0;
-
-  for (let attempt = 0; attempt < MAX_COMPRESSION_ATTEMPTS; attempt += 1) {
-    const uri = await Video.compress(
-      localUri,
-      {
-        compressionMethod: 'manual',
-        maxSize,
-        bitrate,
-        minimumFileSizeForCompress: 0
-      },
-      (progress) => {
-        lastProgress = Math.max(lastProgress, overallProgress(attempt, progress));
-        onProgress?.(lastProgress);
-      }
-    );
-    const bytes = new File(uri).size ?? 0;
-    if (bytes <= 0) {
-      throw new Error('変換後の動画容量を取得できませんでした。');
-    }
-    const metadata = (await getVideoMetaData(uri)) as VideoMetadata;
-    if (!targetBytes || bytes <= targetBytes) {
-      onProgress?.(1);
-      return {
-        kind: 'video',
-        uri,
-        bytes,
-        width: metadata.width ?? sourceMetadata.width ?? 0,
-        height: metadata.height ?? sourceMetadata.height ?? 0,
-        duration: metadata.duration ?? duration,
-        filename: `${filename.replace(/\.[^.]+$/, '')}_pitari.mp4`
-      };
-    }
-
-    bitrate = Math.max(50_000, Math.round(bitrate * 0.55));
-    maxSize = Math.max(240, Math.round(maxSize * 0.72));
+  // Native AVAssetExportSession requires room for temporary output. Check this
+  // before attempting repeated exports; do not load video bytes into JS memory.
+  const available = Paths.availableDiskSpace;
+  if (available > 0 && available < minimumFreeDiskBytes(sourceBytes, targetBytes)) {
+    throw new Error('端末の空き容量が不足しています。不要なファイルを削除し、空き容量を確保してからやり直してください。');
   }
 
-  throw new Error('指定容量に収まりませんでした。動画を短くするか、より大きい容量を選んでください。');
+  const attempts = compressionPlan(sourceBytes, duration, targetBytes);
+  let lastProgress = 0;
+  let lastFailure: string | null = null;
+  let backgroundTaskActive = false;
+
+  try {
+    try {
+      await Video.activateBackgroundTask();
+      backgroundTaskActive = true;
+    } catch {
+      // Foreground encoding remains available if background time cannot be reserved.
+    }
+
+    for (const [attempt, settings] of attempts.entries()) {
+      let outputUri: string | undefined;
+      try {
+        outputUri = await Video.compress(
+          localUri,
+          {
+            compressionMethod: 'manual',
+            maxSize: settings.maxSize,
+            bitrate: settings.bitrate,
+            minimumFileSizeForCompress: 0
+          },
+          (progress) => {
+            lastProgress = Math.max(lastProgress, progressInAttempt(attempt, progress));
+            onProgress?.(lastProgress);
+          }
+        );
+        const bytes = new File(outputUri).size ?? 0;
+        if (bytes <= 0) throw new Error('圧縮後の動画の容量を確認できませんでした。');
+
+        if (!targetBytes || bytes <= targetBytes) {
+          let metadata: VideoMetadata = {};
+          try { metadata = (await getVideoMetaData(outputUri)) as VideoMetadata; }
+          catch { /* The encoded file exists: keep the original dimensions as fallback. */ }
+          onProgress?.(1);
+          return {
+            kind: 'video',
+            uri: outputUri,
+            bytes,
+            width: metadata.width ?? sourceMetadata.width ?? 0,
+            height: metadata.height ?? sourceMetadata.height ?? 0,
+            duration: metadata.duration ?? duration,
+            filename: outputName
+          };
+        }
+        lastFailure = '指定容量に収まりませんでした。';
+      } catch {
+        // AVFoundation can fail under pressure on a single large encode. Retry
+        // with lower dimensions and bitrate, rather than immediately terminating.
+        lastFailure = '動画の圧縮処理が途中で停止しました。';
+      }
+      discardFailedOutput(outputUri, sourceUri, localUri);
+    }
+  } finally {
+    if (backgroundTaskActive) {
+      try { await Video.deactivateBackgroundTask(); } catch { /* best-effort */ }
+    }
+  }
+
+  if (lastFailure === '指定容量に収まりませんでした。') {
+    throw new Error('指定容量に収まりませんでした。より大きい容量を選ぶか、動画を短くして再度お試しください。');
+  }
+  throw new Error('大容量動画の圧縮が完了しませんでした。端末の空き容量を確保し、アプリを画面に表示したまま、容量を大きくして再度お試しください。');
 }
