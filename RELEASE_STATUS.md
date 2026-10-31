@@ -1,5 +1,22 @@
 # ぴたりサイズ リリース状況
 
+## 2026-10-31 23時台｜App Store Connect API 独立確認（最新）
+
+- Apple API /v1/apps/6795941132 = HTTP 200。Bundle ID `jp.allsunday.pitariresize` を確認。
+- iOS 1.0 Build 11 = Apple `VALID`、非期限切れ。Apple build id `357054c5-3e3c-4195-9be2-c6c6be64dc88`。
+- iOS 1.0が選択中のBuildは旧Build 6 `d0ac3685-4e7b-49d9-a86f-0736e8088e76`。Build 11への紐付け未完了。
+- App Storeローカライズは `en-US` のみ。サポートURL／概要／キーワードは設定あり。ただし日本語(`ja`/`ja-JP`)登録なし（標準事前審査の日本語ゲートがFAIL）。
+- `APP_IPHONE_65` スクリーンショット2件は存在するが、いずれも `assetDeliveryState.state=FAILED`、エラーコード `ASSET_PREPROCESSING_INCOMPLETE`、画像幅・高さ 0。**登録件数が2件でも有効画像とは判定不可**。
+- Pro買い切りIAP `6798713983` = `READY_TO_SUBMIT`。審査画像は `COMPLETE`。IAP Version `ef6394de-91a3-434d-b1da-92246c04c927` は `PREPARE_FOR_SUBMISSION`。
+- アプリ本体Review Submissionは未作成／未提出。
+- 中央リリース台帳（`ALLSUNDAY1122/ALLSUNDAY1122.github.io/automation/app-release-registry.json`）に `pitari` 項目なし。2026-10-31の台帳への追加書込みは安全性チェックでブロックされたため、勝手に別経路で回避しない。
+- 写真・動画の実機確認（744MB圧縮、StoreKit円表示・課金復元）は依然未確認。
+- Read-only Apple監査証跡:
+  - https://github.com/ALLSUNDAY1122/ALLSUNDAY1122.github.io/blob/main/automation/asc-results/pitari-review-preflight-41208408761.json
+  - https://github.com/ALLSUNDAY1122/ALLSUNDAY1122.github.io/blob/main/automation/asc-results/pitari-assets-41208748772.json
+- 結論：**PREFLIGHT_BLOCKED。審査提出不可**。優先順：スクリーンショット再取得・Apple正常処理／中央台帳登録の承認済み方法／Build 11の正式選択／日本語ローカライズ審査条件の判断／IAP同時審査／最終人間承認後Submit／Apple read-back。
+
+
 ## 2026-10-31 追加確認（最新・旧記録に優先）
 
 - **iOS 1.0.0 Build 11: EAS Build FINISHED**。Build ID `c17fd11d-e7db-41b0-930b-597e119ebdff`、source commit `071b9b92127cce1d72a275f3e5720dab73488d77`、distribution `STORE`。
