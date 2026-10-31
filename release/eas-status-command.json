@@ -1,7 +1,8 @@
 {
-  "request_id": "pitari-eas-readback-20261031-01",
+  "request_id": "pitari-eas-readback-20261031-02",
   "action": "inspect_existing_builds_only",
   "source_build_run": "40289627495",
   "source_attempt": 3,
-  "note": "Do not launch another iOS build; confirm existing production build and auto-submit state"
+  "note": "Do not launch another iOS build; confirm existing production build and auto-submit state",
+  "check_submission_status": true
 }
