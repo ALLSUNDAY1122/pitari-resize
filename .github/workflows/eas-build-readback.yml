@@ -32,16 +32,19 @@ jobs:
           pnpm install --frozen-lockfile
           npx --yes eas-cli@23.0.0 whoami
           npx --yes eas-cli@23.0.0 build:list --platform ios --limit 15 --json --non-interactive > /tmp/pitari-eas-builds.json
+          npx --yes eas-cli@23.0.0 submit:list --platform ios --limit 15 --json --non-interactive > /tmp/pitari-eas-submits.json
           python - <<'PY'
           import json
           from datetime import datetime,timezone
           from pathlib import Path
           raw=json.loads(Path('/tmp/pitari-eas-builds.json').read_text())
+          submits=json.loads(Path('/tmp/pitari-eas-submits.json').read_text())
           keys=('id','status','platform','appVersion','appBuildVersion','buildProfile','createdAt','updatedAt','gitCommitHash','distribution','channel')
           out={
             'queriedAt':datetime.now(timezone.utc).isoformat(),
             'action':'readback_only_no_new_build',
-            'builds':[{k:b.get(k) for k in keys} for b in raw[:15]]
+            'builds':[{k:b.get(k) for k in keys} for b in raw[:15]],
+            'submissions':[{k:item.get(k) for k in ('id','status','platform','createdAt','updatedAt','buildId')} for item in submits[:15]]
           }
           Path('/tmp/pitari-eas-status.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
           print(json.dumps(out,ensure_ascii=False,indent=2))
