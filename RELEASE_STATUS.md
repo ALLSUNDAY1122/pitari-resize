@@ -1,5 +1,17 @@
 # ぴたりサイズ リリース状況
 
+## 2026-10-31 追加確認（最新・旧記録に優先）
+
+- **iOS 1.0.0 Build 11: EAS Build FINISHED**。Build ID `c17fd11d-e7db-41b0-930b-597e119ebdff`、source commit `071b9b92127cce1d72a275f3e5720dab73488d77`、distribution `STORE`。
+- **EAS Submit: FINISHED**。Submission ID `bad3ea81-4903-4d63-8240-965d9cd11012`。これはApp Store Connectへのアップロード処理を示し、Appleの処理完了・TestFlight可用状態・App Review提出の証明ではない。
+- 2026-10-31再実行のGitHub Actions `40289627495` (attempt 3): Expoトークン認証が解消し、TypeScript、unit tests 17/17、Expo Doctor 21/21 PASS、EASビルド開始まで成功。ただし旧request_idで保存したため結果ファイルのgit rebaseが競合し、ジョブ全体はFAIL表示。
+- 再実行で重複ビルドを作らず、read-only EAS照会経路を追加。GitHub Actions `41206772465` PASS、ビルド・送信の読戻しは `release/eas-status-results/41206772465-1.json` に保存。
+- 2026-10-26にmainへ統合した日本円StoreKit表示・744MB級動画の圧縮再試行対策を含む。ただし**実機で744MB動画の圧縮成功、課金・復元・日本円表示は未確認**。
+- **残作業（本番審査の必須ゲート）**: App Store ConnectのTestFlightでBuild 11のApple側処理と配布可否を確認／新BuildのiPhone実機テスト／6.5インチスクリーンショット／アプリ内課金審査用スクリーンショットと紐付け／説明・キーワード・著作権の最終確認／Build 11をApp Store 1.0審査に選択／Add for Review／Submit for Review。
+- **現時点でApp Store Reviewへの正式提出は未確認・未完了。** EAS `--auto-submit` はTestFlight向けの送信であり、本番審査提出は別工程。
+
+---
+
 最終確認日: 2026-08-30
 
 ## 現在の状態
