@@ -1,0 +1,68 @@
+name: Pitari EAS Build Status Readback
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - release/eas-status-command.json
+
+permissions:
+  contents: write
+
+jobs:
+  readback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read existing iOS build status without creating a build
+        run: |
+          set -euo pipefail
+          test -n "${EXPO_TOKEN:-}"
+          corepack enable
+          corepack prepare pnpm@11.9.0 --activate
+          cd mobile
+          pnpm install --frozen-lockfile
+          npx --yes eas-cli@23.0.0 whoami
+          npx --yes eas-cli@23.0.0 build:list --platform ios --limit 15 --json --non-interactive > /tmp/pitari-eas-builds.json
+          python - <<'PY'
+          import json
+          from datetime import datetime,timezone
+          from pathlib import Path
+          raw=json.loads(Path('/tmp/pitari-eas-builds.json').read_text())
+          keys=('id','status','platform','appVersion','appBuildVersion','buildProfile','createdAt','updatedAt','gitCommitHash','distribution','channel')
+          out={
+            'queriedAt':datetime.now(timezone.utc).isoformat(),
+            'action':'readback_only_no_new_build',
+            'builds':[{k:b.get(k) for k in keys} for b in raw[:15]]
+          }
+          Path('/tmp/pitari-eas-status.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
+          print(json.dumps(out,ensure_ascii=False,indent=2))
+          PY
+      - name: Upload build status artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pitari-eas-status
+          path: /tmp/pitari-eas-status.json
+          if-no-files-found: warn
+      - name: Save status to distinct result path
+        if: success()
+        run: |
+          set -euo pipefail
+          OUT="release/eas-status-results/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          mkdir -p release/eas-status-results
+          cp /tmp/pitari-eas-status.json "$OUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git commit -m "evidence: read existing Pitari EAS build status"
+          git pull --rebase origin main
+          git push origin HEAD:main
