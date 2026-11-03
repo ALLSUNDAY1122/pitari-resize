@@ -1,0 +1,63 @@
+{
+  "validation": "PASS",
+  "stage": "eas_build_started",
+  "marketing_version": "1.0.0",
+  "auto_submit_requested": true,
+  "builds": [
+    {
+      "id": "2ebfc332-ada2-4340-b7f7-b644c8b3d14f",
+      "status": "IN_PROGRESS",
+      "platform": "IOS",
+      "appVersion": "1.0.0",
+      "appBuildVersion": "12",
+      "buildProfile": "production",
+      "createdAt": "2026-11-03T13:08:23.951Z",
+      "updatedAt": "2026-11-03T13:08:33.233Z",
+      "gitCommitHash": "882708acd6c85e09588308243cc86b0ec330c35e"
+    },
+    {
+      "id": "c17fd11d-e7db-41b0-930b-597e119ebdff",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "appVersion": "1.0.0",
+      "appBuildVersion": "11",
+      "buildProfile": "production",
+      "createdAt": "2026-10-31T13:37:28.894Z",
+      "updatedAt": "2026-10-31T16:50:02.467Z",
+      "gitCommitHash": "071b9b92127cce1d72a275f3e5720dab73488d77"
+    },
+    {
+      "id": "87f666a1-b2c8-4c82-ae6a-0e2c9ebbd0ba",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "appVersion": "1.0.0",
+      "appBuildVersion": "10",
+      "buildProfile": "production",
+      "createdAt": "2026-09-03T10:30:22.133Z",
+      "updatedAt": "2026-10-06T06:00:46.280Z",
+      "gitCommitHash": "097c087a3a0f2033ed53e1f4fe3abc12cb3a1c39"
+    },
+    {
+      "id": "b4e299fd-4e6e-4cf3-9b51-f68ea694b41b",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "appVersion": "0.1.0",
+      "appBuildVersion": "6",
+      "buildProfile": "production",
+      "createdAt": "2026-08-06T13:56:15.785Z",
+      "updatedAt": "2026-09-18T13:19:45.200Z",
+      "gitCommitHash": "bbbd71244e66a15812fe1acfcf523127bd8d0015"
+    },
+    {
+      "id": "4d55a4bf-fe5a-47e9-b62d-1d55692638da",
+      "status": "ERRORED",
+      "platform": "IOS",
+      "appVersion": "0.1.0",
+      "appBuildVersion": "5",
+      "buildProfile": "production",
+      "createdAt": "2026-08-06T13:53:07.747Z",
+      "updatedAt": "2026-09-18T13:19:30.682Z",
+      "gitCommitHash": "ef2d9d74a8a77a76ba78abd3cb0a8c15f2d31f7f"
+    }
+  ]
+}
