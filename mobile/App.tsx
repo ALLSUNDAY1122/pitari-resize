@@ -432,50 +432,53 @@ export default function App() {
           </Pressable>
         </View>
 
-        <View style={[styles.card, styles.proCard]}>
-          <View style={styles.proHeading}>
-            <View>
-              <Text style={styles.proTitle}>ぴたりサイズ Pro</Text>
-              <Text style={styles.proDescription}>動画圧縮・複数枚の一括変換をずっと使える買い切り版</Text>
-            </View>
-            <Text style={styles.proPrice}>{proPriceState.label}</Text>
+        {isPro ? (
+          <View style={styles.proActiveStrip}>
+            <Text style={styles.proActiveText}>✓ Pro 利用中</Text>
           </View>
-          {isPro ? (
-            <Text style={styles.proUnlocked}>✓ Proをご利用中です</Text>
-          ) : (
-            <>
-              <Pressable
-                disabled={purchaseBusy || !storeConnected || !proProduct || !proPriceState.canPurchase}
-                onPress={purchasePro}
-                style={({ pressed }) => [styles.proButton, (purchaseBusy || !storeConnected || !proProduct || !proPriceState.canPurchase) && styles.disabled, pressed && styles.pressed]}
-              >
-                {purchaseBusy ? <ActivityIndicator color="#1d2433" /> : <Text style={styles.proButtonText}>Proを購入する</Text>}
-              </Pressable>
-              <Pressable disabled={purchaseBusy} onPress={restorePro} style={styles.restoreButton}>
-                <Text style={styles.restoreText}>購入を復元</Text>
-              </Pressable>
-            </>
-          )}
-          <Text style={styles.proLegal}>買い切り · 定期購入なし · 同じApple IDで購入を復元できます</Text>
-          {proPriceState.explanation ? <Text style={styles.proLegal}>{proPriceState.explanation}</Text> : null}
-        </View>
+        ) : (
+          <View style={[styles.card, styles.proCard]}>
+            <View style={styles.proHeading}>
+              <View style={styles.proIntro}>
+                <Text style={styles.proTitle}>ぴたりサイズ Pro</Text>
+                <Text style={styles.proDescription}>動画圧縮・複数枚の一括変換（買い切り）</Text>
+              </View>
+              {proPriceState.canPurchase ? (
+                <Text style={styles.proPrice}>{proPriceState.label}</Text>
+              ) : null}
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              disabled={purchaseBusy}
+              onPress={purchasePro}
+              style={({ pressed }) => [styles.proButton, purchaseBusy && styles.disabled, pressed && styles.pressed]}
+            >
+              {purchaseBusy ? (
+                <ActivityIndicator color="#1d2433" />
+              ) : (
+                <Text style={styles.proButtonText}>
+                  {storeConnected && proProduct && proPriceState.canPurchase ? 'Proを購入する' : '購入条件を確認'}
+                </Text>
+              )}
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={purchaseBusy} onPress={restorePro} style={styles.restoreButton}>
+              <Text style={styles.restoreText}>購入を復元</Text>
+            </Pressable>
+          </View>
+        )}
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>
             <Text style={styles.step}>1</Text> 写真・動画を選ぶ
           </Text>
-          <View style={styles.preview}>
-            {picked[0]?.kind === 'image' ? (
+          {picked[0]?.kind === 'image' ? (
+            <View style={styles.preview}>
               <Image source={{ uri: picked[0].uri }} resizeMode="cover" style={styles.previewImage} />
-            ) : picked[0]?.kind === 'video' ? (
-              <View style={styles.videoPreview}>
-                <Text style={styles.videoPreviewIcon}>🎬</Text>
-                <Text style={styles.previewEmpty}>選択した動画</Text>
-              </View>
-            ) : (
-              <Text style={styles.previewEmpty}>写真または動画をここに読み込みます</Text>
-            )}
-          </View>
+            </View>
+          ) : null}
+          {isVideoSelected && picked[0] ? (
+            <Text style={styles.mediaFileName} numberOfLines={1}>{picked[0].filename}</Text>
+          ) : null}
           <View style={styles.actionRow}>
             <Pressable
               accessibilityRole="button"
@@ -508,24 +511,22 @@ export default function App() {
               </Text>
             </Pressable>
           </View>
-          <View style={styles.metaRow}>
-            <View style={styles.metaBox}>
-              <Text style={styles.metaLabel}>元サイズ</Text>
-              <Text style={styles.metaValue}>
-                {picked.length === 1 && picked[0]
-                  ? `${picked[0].width} × ${picked[0].height}`
-                  : picked.length
-                    ? `${picked.length}枚選択中`
-                    : '未選択'}
-              </Text>
+          {picked.length > 0 ? (
+            <View style={styles.metaRow}>
+              <View style={styles.metaBox}>
+                <Text style={styles.metaLabel}>元サイズ</Text>
+                <Text style={styles.metaValue}>
+                  {picked.length === 1 && picked[0] ? `${picked[0].width} × ${picked[0].height}` : `${picked.length}枚選択中`}
+                </Text>
+              </View>
+              <View style={styles.metaBox}>
+                <Text style={styles.metaLabel}>元容量</Text>
+                <Text style={styles.metaValue}>
+                  {formatBytes(picked.reduce((sum, item) => sum + item.bytes, 0))}
+                </Text>
+              </View>
             </View>
-            <View style={styles.metaBox}>
-              <Text style={styles.metaLabel}>元容量</Text>
-              <Text style={styles.metaValue}>
-                {picked.length ? formatBytes(picked.reduce((sum, item) => sum + item.bytes, 0)) : '—'}
-              </Text>
-            </View>
-          </View>
+          ) : null}
         </View>
 
         <View style={styles.card}>
@@ -621,11 +622,11 @@ export default function App() {
             ))}
           </View>
           </>}
-          <Text style={styles.notice}>
-            {isVideoSelected
-              ? '動画は端末内でMP4に圧縮します。1MB〜1GBから指定できます。大容量動画では画質を調整しながら再試行します。圧縮中はアプリを開いたままにしてください。'
-              : '写真向けはJPEGがおすすめです。PNGは容量指定に届かない場合があります。'}
-          </Text>
+          {isVideoSelected ? (
+            <Text style={styles.notice}>圧縮中はアプリを開いたままにしてください。</Text>
+          ) : format === 'png' && mode === 'capacity' ? (
+            <Text style={styles.notice}>PNGは指定容量を超える場合があります。</Text>
+          ) : null}
           <Pressable
             disabled={busy}
             onPress={convert}
@@ -645,16 +646,20 @@ export default function App() {
               </Text>
             )}
           </Pressable>
-          <Text
-            style={[
-              styles.status,
-              status.includes('失敗') || status.includes('指定してください')
-                ? styles.statusError
-                : styles.statusSuccess
-            ]}
-          >
-            {status}
-          </Text>
+          {status !== '写真または動画を選択してください。' &&
+            !status.startsWith('動画を選択しました。') &&
+            !/^\d+枚を選択しました。/.test(status) ? (
+            <Text
+              style={[
+                styles.status,
+                status.includes('失敗') || status.includes('指定してください')
+                  ? styles.statusError
+                  : styles.statusSuccess
+              ]}
+            >
+              {status}
+            </Text>
+          ) : null}
 
           {results.length ? (
             <>
@@ -692,7 +697,6 @@ export default function App() {
           ) : null}
         </View>
 
-        <Text style={styles.footer}>写真・動画は端末内で処理・外部アップロードなし</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -748,10 +752,20 @@ const styles = StyleSheet.create({
     elevation: 2
   },
   proCard: { backgroundColor: '#1d2433', borderColor: '#1d2433' },
-  proHeading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+  proActiveStrip: {
+    backgroundColor: '#e7f5ed',
+    borderColor: '#b6e0c7',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14
+  },
+  proActiveText: { color: COLORS.success, fontSize: 13, fontWeight: '800' },
+  proHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  proIntro: { flex: 1, minWidth: 0 },
   proTitle: { color: '#fff', fontSize: 17, fontWeight: '800' },
-  proDescription: { color: '#cfd7ec', fontSize: 11, lineHeight: 16, marginTop: 4, maxWidth: 230 },
-  proPrice: { color: '#fff', fontSize: 20, fontWeight: '800' },
+  proDescription: { color: '#cfd7ec', fontSize: 11, lineHeight: 16, marginTop: 4 },
+  proPrice: { color: '#fff', fontSize: 18, fontWeight: '800', flexShrink: 0 },
   proButton: {
     minHeight: 46,
     backgroundColor: '#ffffff',
@@ -761,19 +775,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16
   },
   proButtonText: { color: '#1d2433', fontSize: 15, fontWeight: '800' },
-  proUnlocked: {
-    color: '#7fe0a6',
-    backgroundColor: '#243b32',
-    borderRadius: 12,
-    fontSize: 14,
-    fontWeight: '800',
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    textAlign: 'center'
-  },
   restoreButton: { alignItems: 'center', paddingVertical: 2 },
   restoreText: { color: '#cfd7ec', fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
-  proLegal: { color: '#9faac3', fontSize: 10, lineHeight: 15, textAlign: 'center' },
   sectionTitle: { color: COLORS.text, fontSize: 15, fontWeight: '800' },
   step: { color: COLORS.accent, fontSize: 18 },
   preview: {
@@ -788,9 +791,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   previewImage: { width: '100%', height: '100%' },
-  videoPreview: { alignItems: 'center', gap: 6 },
   videoPreviewIcon: { fontSize: 34 },
-  previewEmpty: { color: COLORS.muted, fontSize: 13 },
+  mediaFileName: { color: COLORS.muted, fontSize: 12, marginBottom: 2 },
   primaryButton: {
     minHeight: 48,
     backgroundColor: COLORS.accent,
@@ -900,6 +902,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: COLORS.card
   },
-  secondaryButtonText: { color: COLORS.text, fontSize: 13, fontWeight: '700' },
-  footer: { color: COLORS.muted, textAlign: 'center', fontSize: 10, paddingVertical: 8 }
+  secondaryButtonText: { color: COLORS.text, fontSize: 13, fontWeight: '700' }
 });
