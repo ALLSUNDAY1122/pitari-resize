@@ -1,0 +1,168 @@
+{
+  "queriedAt": "2026-11-03T13:10:45.476201+00:00",
+  "action": "readback_only_no_new_build",
+  "builds": [
+    {
+      "id": "2ebfc332-ada2-4340-b7f7-b644c8b3d14f",
+      "status": "IN_PROGRESS",
+      "platform": "IOS",
+      "appVersion": "1.0.0",
+      "appBuildVersion": "12",
+      "buildProfile": "production",
+      "createdAt": "2026-11-03T13:08:23.951Z",
+      "updatedAt": "2026-11-03T13:08:33.233Z",
+      "gitCommitHash": "882708acd6c85e09588308243cc86b0ec330c35e",
+      "distribution": "STORE",
+      "channel": null
+    },
+    {
+      "id": "c17fd11d-e7db-41b0-930b-597e119ebdff",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "appVersion": "1.0.0",
+      "appBuildVersion": "11",
+      "buildProfile": "production",
+      "createdAt": "2026-10-31T13:37:28.894Z",
+      "updatedAt": "2026-10-31T16:50:02.467Z",
+      "gitCommitHash": "071b9b92127cce1d72a275f3e5720dab73488d77",
+      "distribution": "STORE",
+      "channel": null
+    },
+    {
+      "id": "87f666a1-b2c8-4c82-ae6a-0e2c9ebbd0ba",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "appVersion": "1.0.0",
+      "appBuildVersion": "10",
+      "buildProfile": "production",
+      "createdAt": "2026-09-03T10:30:22.133Z",
+      "updatedAt": "2026-10-06T06:00:46.280Z",
+      "gitCommitHash": "097c087a3a0f2033ed53e1f4fe3abc12cb3a1c39",
+      "distribution": "STORE",
+      "channel": null
+    },
+    {
+      "id": "b4e299fd-4e6e-4cf3-9b51-f68ea694b41b",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "appVersion": "0.1.0",
+      "appBuildVersion": "6",
+      "buildProfile": "production",
+      "createdAt": "2026-08-06T13:56:15.785Z",
+      "updatedAt": "2026-09-18T13:19:45.200Z",
+      "gitCommitHash": "bbbd71244e66a15812fe1acfcf523127bd8d0015",
+      "distribution": "STORE",
+      "channel": null
+    },
+    {
+      "id": "4d55a4bf-fe5a-47e9-b62d-1d55692638da",
+      "status": "ERRORED",
+      "platform": "IOS",
+      "appVersion": "0.1.0",
+      "appBuildVersion": "5",
+      "buildProfile": "production",
+      "createdAt": "2026-08-06T13:53:07.747Z",
+      "updatedAt": "2026-09-18T13:19:30.682Z",
+      "gitCommitHash": "ef2d9d74a8a77a76ba78abd3cb0a8c15f2d31f7f",
+      "distribution": "STORE",
+      "channel": null
+    },
+    {
+      "id": "2e238c4b-88f2-4cb5-8341-679e200f8174",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "appVersion": "0.1.0",
+      "appBuildVersion": "4",
+      "buildProfile": "production",
+      "createdAt": "2026-08-06T11:43:54.570Z",
+      "updatedAt": "2026-09-18T13:14:41.153Z",
+      "gitCommitHash": "2bb7a916d821e927930984ca66749e1d12e28583",
+      "distribution": "STORE",
+      "channel": null
+    },
+    {
+      "id": "32769319-3a35-4295-8c47-d5e78de42be5",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "appVersion": "0.1.0",
+      "appBuildVersion": "3",
+      "buildProfile": "production",
+      "createdAt": "2026-08-06T08:28:09.342Z",
+      "updatedAt": "2026-09-18T13:04:55.800Z",
+      "gitCommitHash": "271a1f56f622cfd2751d154f63a684c9c3ff7f05",
+      "distribution": "STORE",
+      "channel": null
+    },
+    {
+      "id": "e5c2f593-2c1f-4e77-8095-671e1e90f691",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "appVersion": "0.1.0",
+      "appBuildVersion": "2",
+      "buildProfile": "production",
+      "createdAt": "2026-07-29T12:47:29.099Z",
+      "updatedAt": "2026-07-29T16:00:59.574Z",
+      "gitCommitHash": "2160fc0eb1aaa8222e2759470ab43c3177b95856",
+      "distribution": "STORE",
+      "channel": null
+    }
+  ],
+  "submissions": [
+    {
+      "id": "39265813-0e7d-4c38-8780-3e5eb014cfcb",
+      "status": "AWAITING_BUILD",
+      "platform": "IOS",
+      "createdAt": "2026-11-03T13:08:32.746Z",
+      "updatedAt": null,
+      "buildId": null
+    },
+    {
+      "id": "bad3ea81-4903-4d63-8240-965d9cd11012",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "createdAt": "2026-10-31T13:37:30.299Z",
+      "updatedAt": null,
+      "buildId": null
+    },
+    {
+      "id": "ea473811-762a-4b79-9694-4582ee678906",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "createdAt": "2026-09-03T10:30:23.572Z",
+      "updatedAt": null,
+      "buildId": null
+    },
+    {
+      "id": "8154d5ac-2076-4872-bf22-1864c3c38cfd",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "createdAt": "2026-08-06T14:01:31.763Z",
+      "updatedAt": null,
+      "buildId": null
+    },
+    {
+      "id": "25b26b69-7cc3-44ca-81b5-5bed569936ff",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "createdAt": "2026-08-06T11:48:44.802Z",
+      "updatedAt": null,
+      "buildId": null
+    },
+    {
+      "id": "349126bb-687d-4cdc-b7d3-e5a4184ad3d4",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "createdAt": "2026-08-06T08:32:30.057Z",
+      "updatedAt": null,
+      "buildId": null
+    },
+    {
+      "id": "8a7b7487-664b-4184-beb5-50594bbbcbdf",
+      "status": "FINISHED",
+      "platform": "IOS",
+      "createdAt": "2026-07-29T12:57:39.628Z",
+      "updatedAt": null,
+      "buildId": null
+    }
+  ]
+}
