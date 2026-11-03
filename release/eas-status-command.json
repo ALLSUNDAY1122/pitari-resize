@@ -1,8 +1,8 @@
 {
-  "request_id": "pitari-eas-readback-20261031-02",
+  "request_id": "pitari-final-tf-20261103-readback-01",
   "action": "inspect_existing_builds_only",
-  "source_build_run": "40289627495",
-  "source_attempt": 3,
-  "note": "Do not launch another iOS build; confirm existing production build and auto-submit state",
+  "target_build_id": "2ebfc332-ada2-4340-b7f7-b644c8b3d14f",
+  "source_build_run": "pitari-final-tf-20261103-01",
+  "note": "Read only EAS Build12 and auto-submit status; do not start another build",
   "check_submission_status": true
 }
