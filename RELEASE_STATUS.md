@@ -1,5 +1,22 @@
 # ぴたりサイズ リリース状況
 
+## 2026-11-04 21:25 JST｜Guideline 2.1対応・正式再提出完了
+
+- **Appleの正式状態は `WAITING_FOR_REVIEW`（審査待ち）**。iOS 1.0とPro IAPの両方を独立API read-backで確認。
+- 対象: App `6795941132` / Bundle `jp.allsunday.pitariresize` / Version `e0aa7c21-0569-4e59-85e7-3cc3afe65dff` / **Build 12** `b0821263-a794-467f-baf0-41b386f6f233`。Build 12はVALID・期限内。旧Build 6へ戻していない。重複ビルドなし。
+- 提出ID: `4094fde4-77eb-4d2f-8ee2-c385f06363db`。2026-11-04 21:23 JSTに正式提出され、21:25 JSTの別API監査でも審査待ちを確認。
+- App Review添付: `35d70739-39ca-4d5b-8524-47b8c659e1ba` / `pitari_app_review_combined_20261104.mp4` / 9,266,107 bytes / 約66秒 / **COMPLETE**。最初の約14秒はユーザーがiOS 27.2と確認した実機での起動・2枚一括変換・保存。後半は以前の約52秒の全機能デモ（動画圧縮・保存、写真変換・保存、一括変換・保存）。審査メモでも区分を明記。商品紹介プレビューではなくApp Review Attachmentsへ登録。
+- 既存添付への追加予約はApple HTTP409 STATE_ERRORとなったため、安全な代替として原版と新録画を非公開で統合して差替。旧添付ID `825e0bce-5342-4b42-b64d-b58ef8aef900` は差替済み。
+- ストア実機PNG: `4fc00019-511d-850c-800e-088e0d9e8b05` / 1179×2556 RGB / `APP_IPHONE_61` / **COMPLETE**。旧FAILED2件は除去済み。
+- 英語審査メモ6項目・3,645文字を保存し、独立read-backのSHA256 `fed21c7cc5151338d64d20e5afc6f1e8ca8692e6a6a5df31009ecb8af25295b8` が原稿と一致。文字コードの転送不備は修正・再検証済み。
+- 審査連絡先は、ユーザーが明示許可した「仕訳スワイプ」App `6794796078` からAPI内で直接コピー。4項目の保存・完全一致を確認。連絡先の値は公開記録へ出力していない。仕訳スワイプ側の変更なし。
+- Pro IAP `6798713983` とIAP Version `ef6394de-91a3-434d-b1da-92246c04c927` は **WAITING_FOR_REVIEW**。審査画像 `f5eaaf47-1708-41fa-9325-3d8887310824` はCOMPLETE。
+- プライバシー申告「データの収集なし」は実装と照合済み。新規Pro購入のJPY価格制限、買い切り課金、購入復元の挙動を正確にメモへ記載。価格・課金仕様の変更なし。
+- 最終証跡（管理リポジトリ）: `automation/pitari-review-results/pitari-review-info-20261104-2134.json`、`pitari-submit-build12-20261104.json`、`pitari-final-review-readback-20261104.json`。
+- 実行commit（管理リポジトリ）: 連絡先・メモ保存 `6dd0f88304e6ed26431aa420becca9d89b070ac2`、動画完了 `544d5ff29a5241706ff57e1e5847af02def23d0e`、正式提出 `1c56eefad00713e2e30ee7f41920426dd7d93b5a`、独立最終監査 `d79b710f334933b4800932ddc7280e5d9b345d03`。
+- 動画・実機画像のバイナリや平文の転送URL、秘密鍵は公開GitHubへ保存していない。アップロード指示はRSA-OAEP/AESGCMで暗号化してローカルでのみ復号。
+- リリース担当側の再提出作業は完了。以降はAppleの審査結果待ち。承認・一般公開の完了とは区別する。
+
 ## 2026-11-04 20:33 JST｜審査素材COMPLETE・最新OS録画待ち
 
 - 対象はApp `6795941132` / Bundle `jp.allsunday.pitariresize` / iOS 1.0 / Build 12。旧Build 6へ戻していない。新ビルドは生成していない。
