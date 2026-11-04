@@ -1,5 +1,19 @@
 # ぴたりサイズ リリース状況
 
+## 2026-11-04 19時時点｜Build 12・Apple 2.1追加情報対応
+
+- ユーザー報告：実機で1,800MB動画を約160MBに圧縮成功。写真単枚のリサイズ保存、動画の圧縮保存、写真2枚一括変換保存の3操作について2026-11-04に実機録画が提出された。
+- 実機画面録画3本を52秒・約24MBの審査用MP4へ連結。録画のバイナリは会話の添付資料としてのみ管理し、GitHubへアップロードしていない。
+- iOS 1.0 Build 12はApple APIでVALID・非期限切れを確認。
+- **App Store審査版iOS 1.0にBuild 12が選択済み**。Apple GET read-back: `automation/asc-results/pitari-postwrite-read-20261104-1858.json`。
+- AppleからGuideline 2.1 Information Neededを受領。画面録画、目的と対象、設定手順、外部ツール、地域差、規制・保護対象コンテンツの6点の説明を要求された。
+- 6項目の審査メモをApp Store Connect API gateway経由で登録試行済み。ただし審査メモの保存結果は独立read-back完了まで未確定。
+- 2026-11-04 18:49 JST時点のApp Review Attachmentsは0件。**動画のApple添付処理は未実施**。
+- 2026-11-04 18:54 JSTのApple APIによるスクリーンショット検査：APP_IPHONE_65の2枚は依然`ASSET_PREPROCESSING_INCOMPLETE / FAILED`。IAPの審査画像はCOMPLETE。提出前にストア画像を再登録し処理成功を要確認。
+- よって**App Review再提出完了ではない**。動画添付・スクリーンショット修正・提出後のApple審査ステータスread-backが残る。
+- 証跡：`ALLSUNDAY1122/ALLSUNDAY1122.github.io/automation/asc-results/pitari-assets-41810646757.json`。
+
+
 ## 2026-10-31 23時台｜App Store Connect API 独立確認（最新）
 
 - Apple API /v1/apps/6795941132 = HTTP 200。Bundle ID `jp.allsunday.pitariresize` を確認。
