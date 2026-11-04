@@ -1,5 +1,21 @@
 # ぴたりサイズ リリース状況
 
+## 2026-11-04 20:33 JST｜審査素材COMPLETE・最新OS録画待ち
+
+- 対象はApp `6795941132` / Bundle `jp.allsunday.pitariresize` / iOS 1.0 / Build 12。旧Build 6へ戻していない。新ビルドは生成していない。
+- App Review添付動画 `825e0bce-5342-4b42-b64d-b58ef8aef900` は `COMPLETE`。動画を商品紹介プレビューへ登録していない。
+- Build 12実機PNG `4fc00019-511d-850c-800e-088e0d9e8b05` は `APP_IPHONE_61 / COMPLETE`。1179×2556 RGB原版を使用。
+- 新画像COMPLETE確認後、既存FAILED画像 `e268c8c1-bb46-44e2-8bf0-7163a6367fd0` と `911e8b77-4d7f-42b2-b441-5c666a1d0826` を除去し、FAILED残存0件をApple APIで確認。
+- IAP `6798713983` は `READY_TO_SUBMIT`、IAP審査画像は `COMPLETE`。Pro価格やJPY購入制限、復元処理は変更していない。
+- App Store Connectのプライバシー申告「データの収集なし」をブラウザで確認。現行ソースのローカル処理、広告/解析SDKなしと一致。
+- ユーザーは撮影OSをiOS 26.6.1と回答。Apple公式 https://support.apple.com/en-us/100100 は最新安定版iOS 27.2を記載。Appleの「最新OS実機動画」要求は未充足。最新OSのBuild 12実機録画が必要。
+- 英語6項目の審査メモは現行ソースと照合済み。ただしApple側に未保存。連絡先未設定により先のPATCHはHTTP409。ユーザーは既存連絡先の流用を承認したが、参照元アプリの特定待ち。
+- 別アプリの連絡先参照、および旧OS録画のOS情報を審査フォームへ入力する操作が自動承認レビューに拒否された。回避して実行していない。
+- 正式再提出は未実施。最終API状態は `PREPARE_FOR_SUBMISSION`、reviewSubmissionsは0件。`WAITING_FOR_REVIEW`未確認。
+- 証跡（管理リポジトリ）: `automation/pitari-review-results/pitari-complete-20261104-2102.json`、`pitari-audit-20261104-2110.json`、`pitari-remove-failed-20261104-2133.json`。
+- 実行コミット（管理リポジトリ）: 完了処理 `52084552870f3c6d80faaeff079e1b403f7535d2`、監査 `c207e3f9f855225d5adaa51094ac8263e3af5a2b`、FAILED除去 `4d6835e50cec9cfc87532d6d758b5b4300799643`。
+- 動画/スクリーンショット本体、秘密鍵、平文の転送用URLは公開GitHubへ保存していない。
+
 ## 2026-11-04 19時時点｜Build 12・Apple 2.1追加情報対応
 
 - ユーザー報告：実機で1,800MB動画を約160MBに圧縮成功。写真単枚のリサイズ保存、動画の圧縮保存、写真2枚一括変換保存の3操作について2026-11-04に実機録画が提出された。
