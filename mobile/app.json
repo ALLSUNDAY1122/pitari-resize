@@ -2,7 +2,7 @@
   "expo": {
     "name": "ぴたりサイズ",
     "slug": "pitari-resize",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "./assets/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -64,3 +64,4 @@
     "owner": "allsunday1122"
   }
 }
+

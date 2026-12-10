@@ -10,6 +10,7 @@ import {
   Alert,
   Image,
   KeyboardTypeOptions,
+  Linking,
   Platform,
   Pressable,
   SafeAreaView,
@@ -467,6 +468,22 @@ export default function App() {
           </View>
         )}
 
+
+        <View style={styles.legalLinks}>
+          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://allsunday1122.github.io/legal/tokusho.html')}>
+            <Text style={styles.legalLinkText}>特定商取引法に基づく表記</Text>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://allsunday1122.github.io/pitari-resize/privacy.html')}>
+            <Text style={styles.legalLinkText}>プライバシーポリシー</Text>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')}>
+            <Text style={styles.legalLinkText}>利用規約（EULA）</Text>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('mailto:morita.apps.support@gmail.com')}>
+            <Text style={styles.legalLinkText}>問い合わせ</Text>
+          </Pressable>
+        </View>
+
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>
             <Text style={styles.step}>1</Text> 写真・動画を選ぶ
@@ -777,6 +794,8 @@ const styles = StyleSheet.create({
   proButtonText: { color: '#1d2433', fontSize: 15, fontWeight: '800' },
   restoreButton: { alignItems: 'center', paddingVertical: 2 },
   restoreText: { color: '#cfd7ec', fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
+  legalLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16, rowGap: 6, paddingHorizontal: 8 },
+  legalLinkText: { color: COLORS.muted, fontSize: 11, fontWeight: '700', textDecorationLine: 'underline' },
   sectionTitle: { color: COLORS.text, fontSize: 15, fontWeight: '800' },
   step: { color: COLORS.accent, fontSize: 18 },
   preview: {
@@ -904,3 +923,4 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: { color: COLORS.text, fontSize: 13, fontWeight: '700' }
 });
+
