@@ -21,6 +21,10 @@ workflows:
           corepack enable
           corepack prepare pnpm@11.9.0 --activate
           pnpm install --frozen-lockfile
+      - name: Align Expo package versions
+        script: |
+          cd mobile
+          CI=1 pnpm exec expo install --fix
       - name: TypeScript
         script: |
           cd mobile
