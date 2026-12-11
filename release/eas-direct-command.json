@@ -1,7 +1,7 @@
 {
-  "request_id": "pitari-final-tf-20261103-01",
+  "request_id": "pitari-legal-101-20261212-01",
   "requested_source": "main",
-  "source_commit": "0fa8a5ef2afb4a5d47e172602ebd1082f167bf9a",
-  "marketing_version": "1.0.0",
-  "reason": "Final TestFlight after UI clutter cleanup; user verified compression 1800MB to approximately 160MB; no App Review submission"
+  "source_commit": "a3f13c49181f3bdd481274ebee351be0bbf1ddc5",
+  "marketing_version": "1.0.1",
+  "reason": "Legal links 1.0.1 EAS production build + auto-submit to TestFlight"
 }
