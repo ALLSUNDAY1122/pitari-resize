@@ -1,8 +1,4 @@
 {
-  "request_id": "pitari-final-tf-20261103-readback-01",
-  "action": "inspect_existing_builds_only",
-  "target_build_id": "2ebfc332-ada2-4340-b7f7-b644c8b3d14f",
-  "source_build_run": "pitari-final-tf-20261103-01",
-  "note": "Read only EAS Build12 and auto-submit status; do not start another build",
-  "check_submission_status": true
+  "request_id": "pitari-legal-101-status-20261212-01",
+  "build_id": "9370ba5a-7974-4acb-9b4a-3858b213c69d"
 }
