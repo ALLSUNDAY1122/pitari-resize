@@ -1,38 +1,42 @@
 {
   "expo": {
-    "name": "ぴたりサイズ",
-    "slug": "pitari-resize",
-    "version": "1.0.1",
-    "icon": "./assets/icon.png",
-    "orientation": "portrait",
-    "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": false,
-      "deploymentTarget": "16.4",
-      "bundleIdentifier": "jp.allsunday.pitariresize",
-      "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false,
-        "NSPhotoLibraryUsageDescription": "選んだ写真や動画を端末内でリサイズ・圧縮するために使用します。",
-        "NSPhotoLibraryAddUsageDescription": "リサイズ・圧縮した写真や動画をライブラリへ保存するために使用します。"
-      }
-    },
     "android": {
       "package": "jp.allsunday.pitariresize",
-      "versionCode": 1,
       "permissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO"
-      ]
+      ],
+      "versionCode": 1
     },
+    "extra": {
+      "eas": {
+        "projectId": "d7480022-0db3-48dd-906e-43a12438ecdb"
+      }
+    },
+    "icon": "./assets/icon.png",
+    "ios": {
+      "bundleIdentifier": "jp.allsunday.pitariresize",
+      "deploymentTarget": "16.4",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "リサイズ・圧縮した写真や動画をライブラリへ保存するために使用します。",
+        "NSPhotoLibraryUsageDescription": "選んだ写真や動画を端末内でリサイズ・圧縮するために使用します。"
+      },
+      "supportsTablet": false
+    },
+    "name": "ぴたりサイズ",
+    "orientation": "portrait",
+    "owner": "allsunday1122",
     "plugins": [
       [
         "expo-build-properties",
         {
           "ios": {
-            "deploymentTarget": "16.4"
+            "deploymentTarget": "16.4",
+            "enableSceneSupport": true
           }
         }
       ],
@@ -40,28 +44,24 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "選んだ写真や動画を端末内でリサイズ・圧縮するために使用します。",
           "cameraPermission": false,
-          "microphonePermission": false
+          "microphonePermission": false,
+          "photosPermission": "選んだ写真や動画を端末内でリサイズ・圧縮するために使用します。"
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "選んだ写真や動画を端末内でリサイズ・圧縮するために使用します。",
-          "savePhotosPermission": "リサイズ・圧縮した写真や動画をライブラリへ保存するために使用します。",
           "granularPermissions": [
             "photo"
-          ]
+          ],
+          "photosPermission": "選んだ写真や動画を端末内でリサイズ・圧縮するために使用します。",
+          "savePhotosPermission": "リサイズ・圧縮した写真や動画をライブラリへ保存するために使用します。"
         }
       ]
     ],
-    "extra": {
-      "eas": {
-        "projectId": "d7480022-0db3-48dd-906e-43a12438ecdb"
-      }
-    },
-    "owner": "allsunday1122"
+    "slug": "pitari-resize",
+    "userInterfaceStyle": "light",
+    "version": "1.0.1"
   }
 }
-

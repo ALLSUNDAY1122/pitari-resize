@@ -1,7 +1,7 @@
 {
-  "request_id": "pitari-legal-101-20261212-01",
-  "requested_source": "main",
-  "source_commit": "a3f13c49181f3bdd481274ebee351be0bbf1ddc5",
   "marketing_version": "1.0.1",
-  "reason": "Legal links 1.0.1 EAS production build + auto-submit to TestFlight"
+  "reason": "iOS scene lifecycle adoption (enableSceneSupport) for Xcode 27 / iOS 27 launch crash fix; EAS production build + auto-submit to TestFlight",
+  "request_id": "pitari-scene-fix-20261216-01",
+  "requested_source": "main",
+  "source_commit": "4fa21cdef4938b3b836d62be9904be2add6bd45f"
 }
